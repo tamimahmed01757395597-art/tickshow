@@ -48,6 +48,7 @@ function publicError(caught: unknown): { status: number; message: string } {
   if (/configuration|keys|webhook|SITE_URL/i.test(message)) {
     return { status: 503, message: "Payments are not configured." };
   }
+  console.error("Checkout error:", message);
   return { status: 500, message: "Checkout could not be started. Please try again." };
 }
 
