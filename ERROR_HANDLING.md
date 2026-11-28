@@ -56,6 +56,10 @@ Internal messages (database errors, Stripe library errors, Brevo provider text) 
 
 Stripe Managed Payments errors appear in the Edge Function log as `the product tax code is missing`. Managed Payments supports digital goods, not live in-person events, and this account enables it by default. `create-checkout-session` therefore opts out per session with `managed_payments: { enabled: false }`. If that log message returns, the deployed function is stale; redeploy `create-checkout-session` and retry.
 
+A Stripe error saying `the total amount must convert to at least 50 cents` means the database price for the event is below the processor minimum. The browser cannot raise it: prices are intentionally server-owned. Raise the event's `storefront_events.price_amount` and matching `ticket_types.price_amount`; `0039_raise_robiul_price_to_stripe_minimum.sql` does this for the current BDT 21.00 event. When Stripe rejects a session, `create-checkout-session` now marks the newly created order failed and releases its inventory reservation, so rejected attempts do not strand stock.
+
+`We could not find that order for your account` after a successful payment means the order exists but the signed-in user's `orders` query returned no row. On an existing Supabase project this is usually a missing `orders_select` RLS policy (and often other core policies/helpers from `0011`), so default-deny RLS hides the row. `0040_repair_missing_security_helpers_and_policies.sql` restores them without changing any data. The confirmation page also polls while an order is pending, so a brief delay is normal while the signed webhook is delivered.
+
 ## Webhook retries and idempotency
 
 `stripe-webhook` claims an event by its Stripe event ID before mutating order state:

@@ -148,9 +148,22 @@ export default {
         payment_intent_data: { metadata },
       } as Stripe.Checkout.SessionCreateParams;
 
-      const session = await stripe.checkout.sessions.create(sessionParams, {
-        idempotencyKey: created.order_number,
-      });
+      let session: Stripe.Checkout.Session;
+      try {
+        session = await stripe.checkout.sessions.create(sessionParams, {
+          idempotencyKey: created.order_number,
+        });
+      } catch (caught: unknown) {
+        // The order and its inventory reservation were created before Stripe
+        // was called. Release both so a rejected session cannot strand stock.
+        await serviceClient.rpc("mark_stripe_order_unpaid", {
+          p_order_id: created.order_id,
+          p_status: "failed",
+          p_session_id: null,
+          p_payment_intent_id: null,
+        });
+        throw caught;
+      }
       if (!session.url) throw new Error("Stripe did not return a checkout URL.");
   
       const { error: paymentError } = await serviceClient

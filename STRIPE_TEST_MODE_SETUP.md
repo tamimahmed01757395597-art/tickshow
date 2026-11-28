@@ -151,3 +151,9 @@ npx supabase@latest functions deploy create-checkout-session --remote=jwwlvhfmdj
 ```
 
 Do not try to work around this by assigning an arbitrary tax code to event tickets; that would misclassify the product and can still fail Stripe eligibility checks.
+
+## 9. Minimum charge amount
+
+Stripe requires every Checkout Session to total at least the equivalent of about $0.50. In this project Stripe reported that BDT 21.00 converts to about $0.17 and rejected the session.
+
+Prices are database-owned, so the browser cannot fix this. Raise the affected event's price in both `public.storefront_events.price_amount` and the active `public.ticket_types.price_amount`. `supabase/migrations/0039_raise_robiul_price_to_stripe_minimum.sql` raises `robiul-er-niye` from BDT 21.00 to BDT 100.00 for future orders; it does not alter existing orders, payments, reservations or tickets.
