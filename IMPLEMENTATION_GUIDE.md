@@ -368,6 +368,9 @@ webhook processed_at is not null
 | `Origin is not allowed` | `SITE_URL` does not match the browser origin | Set `SITE_URL` and `VITE_SITE_URL` to the exact origin |
 | `OPTIONS` returns 500 / `EDGE_FUNCTION_ERROR` | Preflight handler returned a body with status `204`; Deno rejects that response | Return `new Response(null, { status: 204, headers })` from the `OPTIONS` branch |
 | `Checkout could not be started` after preflight is fixed | `ticket_types` exist without matching `ticket_inventory` rows, so every reservation fails | Apply `supabase/migrations/0036_repair_ticket_inventory.sql`; it backfills missing rows and restores the inventory triggers |
+| Logs show `function public.is_event_public(uuid) does not exist` | Missing RLS/public-event helper on an existing project | Apply `supabase/migrations/0037_repair_event_public_helper.sql` |
+| Logs show `This event is not available for paid checkout` | The linked catalog event is still `draft` / `pending`, even though its storefront row is visible | Publish and approve the linked catalog event; `0038_publish_visible_storefront_events.sql` does this for the current events |
+| Logs show `the product tax code is missing` / Managed Payments | The Stripe account has Managed Payments enabled by default, but live in-person events are not eligible | `create-checkout-session` sends `managed_payments: { enabled: false }`; redeploy the function if the error returns |
 | `The Stripe signature is invalid` | Wrong `STRIPE_WEBHOOK_SECRET` or webhook sent to wrong endpoint | Copy the Test-mode signing secret and push secrets again |
 | Order stays `pending` | Webhook not delivered, claim failed, or amount/currency mismatch | Check Stripe webhook logs and `payment_webhook_events` |
 | No tickets after paid | `mark_stripe_order_paid` did not complete | Check webhook logs; failed events release the claim for retry |

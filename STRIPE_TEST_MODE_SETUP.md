@@ -139,3 +139,15 @@ Check these in order:
 4. Confirm the `SITE_URL` secret is the exact browser origin, including `https://` and no trailing slash. Preview deployments need their own exact origin; `VITE_SITE_URL` only affects generated SEO files.
 5. Redeploy the function after fixing `supabase/config.toml` or deployment state.
 6. If the request appears to succeed in Network but the UI still shows the error, check the Supabase Edge Function log for the invocation.
+
+## 8. Managed Payments tax-code error
+
+If the Edge Function log says `the product tax code is missing`, the Stripe account has Managed Payments enabled by default. Managed Payments supports eligible digital products only; live in-person event tickets are not eligible. TickShow opts out on every Checkout Session with `managed_payments: { enabled: false }` in `supabase/functions/create-checkout-session/index.ts`.
+
+After changing that option, redeploy the function:
+
+```bash
+npx supabase@latest functions deploy create-checkout-session --remote=jwwlvhfmdjzesamaxtkw --yes
+```
+
+Do not try to work around this by assigning an arbitrary tax code to event tickets; that would misclassify the product and can still fail Stripe eligibility checks.

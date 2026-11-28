@@ -116,35 +116,41 @@ export default {
         order_number: created.order_number,
         tickshow_mode: "test",
       };
-      const session = await stripe.checkout.sessions.create(
-        {
-          mode: "payment",
-          customer_email: email,
-          client_reference_id: created.order_number,
-          line_items: [
-            {
-              quantity: 1,
-              price_data: {
-                currency: created.currency.toLowerCase(),
-                unit_amount: amountMinor,
-                product_data: {
-                  name: `${created.event_title} — TickShow tickets`,
-                  description: `${input.quantity} ticket${input.quantity === 1 ? "" : "s"}`,
-                },
+      // Stripe Managed Payments does not support live in-person events and
+      // requires an eligible digital product tax code when it is enabled.
+      // This account enables Managed Payments by default, so opt this session
+      // out explicitly; otherwise Stripe rejects every ticket checkout.
+      const sessionParams = {
+        mode: "payment",
+        managed_payments: { enabled: false },
+        customer_email: email,
+        client_reference_id: created.order_number,
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: created.currency.toLowerCase(),
+              unit_amount: amountMinor,
+              product_data: {
+                name: `${created.event_title} — TickShow tickets`,
+                description: `${input.quantity} ticket${input.quantity === 1 ? "" : "s"}`,
               },
             },
-          ],
-          success_url: `${env.siteUrl}/#/payment/confirmation?order=${encodeURIComponent(
-            created.order_number,
-          )}&session={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${env.siteUrl}/#/payment/cancelled?order=${encodeURIComponent(
-            created.order_number,
-          )}`,
-          metadata,
-          payment_intent_data: { metadata },
-        },
-        { idempotencyKey: created.order_number },
-      );
+          },
+        ],
+        success_url: `${env.siteUrl}/#/payment/confirmation?order=${encodeURIComponent(
+          created.order_number,
+        )}&session={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${env.siteUrl}/#/payment/cancelled?order=${encodeURIComponent(
+          created.order_number,
+        )}`,
+        metadata,
+        payment_intent_data: { metadata },
+      } as Stripe.Checkout.SessionCreateParams;
+
+      const session = await stripe.checkout.sessions.create(sessionParams, {
+        idempotencyKey: created.order_number,
+      });
       if (!session.url) throw new Error("Stripe did not return a checkout URL.");
   
       const { error: paymentError } = await serviceClient

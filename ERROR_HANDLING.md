@@ -54,6 +54,8 @@ Internal messages (database errors, Stripe library errors, Brevo provider text) 
 
 `Failed to send a request to the Edge Function` is `FunctionsFetchError`, not a `FunctionsHttpError`: the browser's `fetch()` never got a readable response. Common causes are a function that is not deployed, a wrong `VITE_SUPABASE_URL`, a CORS rejection because `SITE_URL` does not match the exact browser origin, a blocked request, or a network/TLS failure. A preflight that returns `500 EDGE_FUNCTION_ERROR` can also be caused by returning a body with HTTP `204`; use `new Response(null, { status: 204, headers })`. The browser helper turns this into an actionable message; check the Network tab for the real cause.
 
+Stripe Managed Payments errors appear in the Edge Function log as `the product tax code is missing`. Managed Payments supports digital goods, not live in-person events, and this account enables it by default. `create-checkout-session` therefore opts out per session with `managed_payments: { enabled: false }`. If that log message returns, the deployed function is stale; redeploy `create-checkout-session` and retry.
+
 ## Webhook retries and idempotency
 
 `stripe-webhook` claims an event by its Stripe event ID before mutating order state:
