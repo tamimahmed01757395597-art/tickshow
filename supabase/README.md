@@ -203,8 +203,7 @@ Copy `.env.example` to `.env.local` and fill values locally only.
 | `VITE_SUPABASE_URL` | client | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | client | Publishable key; safe with RLS |
 | `VITE_SITE_URL` | build time | Build-generated `robots.txt`/`sitemap.xml` origin |
-| `SUPABASE_URL` / `SUPABASE_ANON_KEY` | Edge Functions | Server-side Supabase client |
-| `SUPABASE_SERVICE_ROLE_KEY` | server only | Never prefix with `VITE_` |
+| `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` | Edge Functions | Injected automatically by Supabase; do not add as custom secrets |
 | `STRIPE_MODE` | Edge Functions | Must be exactly `test` |
 | `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` | Edge Functions | Test-only Stripe keys; live keys are rejected |
 | `STRIPE_WEBHOOK_SECRET` | Edge Functions | Stripe webhook signature verification |
@@ -233,18 +232,19 @@ If you are applying SQL manually in the Supabase SQL editor instead of using the
 ```powershell
 npm install
 Copy-Item .env.example .env.local   # then fill the VITE_ values locally
-npx supabase login
-npx supabase link --project-ref YOUR_PROJECT_REF
-npm run db:migrate
-npm run db:types:remote
-npx supabase@latest secrets set SUPABASE_URL=https://your-project.supabase.co SUPABASE_ANON_KEY=YOUR_ANON_KEY SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY STRIPE_MODE=test STRIPE_SECRET_KEY=sk_test_xxx STRIPE_PUBLISHABLE_KEY=pk_test_xxx STRIPE_WEBHOOK_SECRET=whsec_xxx SITE_URL=https://your-site.vercel.app BREVO_API_KEY=YOUR_BREVO_API_KEY BREVO_FROM_EMAIL=YOUR_VERIFIED_SENDER_EMAIL BREVO_FROM_NAME=TickShow --remote=YOUR_PROJECT_REF
-npx supabase@latest functions deploy create-checkout-session --no-verify-jwt --remote=YOUR_PROJECT_REF
-npx supabase@latest functions deploy stripe-webhook --no-verify-jwt --remote=YOUR_PROJECT_REF
-npx supabase@latest functions deploy send-storefront-ticket --remote=YOUR_PROJECT_REF
+npx supabase@latest login
+npx supabase@latest link jwwlvhfmdjzesamaxtkw
+npx supabase@latest db push --remote=jwwlvhfmdjzesamaxtkw --yes
+npx supabase@latest gen types typescript --remote=jwwlvhfmdjzesamaxtkw > src/types/database.ts
+# Create supabase/functions/.env with the STRIPE_*, SITE_URL, and BREVO_* values only.
+npx supabase@latest secrets set --env-file supabase/functions/.env --remote=jwwlvhfmdjzesamaxtkw --yes
+npx supabase@latest functions deploy create-checkout-session --remote=jwwlvhfmdjzesamaxtkw --yes
+npx supabase@latest functions deploy stripe-webhook --remote=jwwlvhfmdjzesamaxtkw --yes
+npx supabase@latest functions deploy send-storefront-ticket --remote=jwwlvhfmdjzesamaxtkw --yes
 npm run dev
 ```
 
-You can set the same Edge Function secrets in **Supabase Dashboard → Edge Functions → Secrets** instead of using the CLI. Never put the Brevo API key in a `VITE_` variable.
+JWT verification is controlled by `supabase/config.toml`: `create-checkout-session` and `stripe-webhook` are `false`; `send-storefront-ticket` is `true`. You can set Edge Function secrets in **Supabase Dashboard → Edge Functions → Secrets** instead of using the CLI. Never put the Brevo API key in a `VITE_` variable or add custom secrets starting with `SUPABASE_`.
 
 Local only:
 

@@ -17,9 +17,6 @@ VITE_SITE_URL=https://your-site.vercel.app
 Edge Function secrets (server-only; never prefix these with `VITE_`):
 
 ```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 STRIPE_MODE=test
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_PUBLISHABLE_KEY=pk_test_...
@@ -30,50 +27,59 @@ BREVO_FROM_EMAIL=tickets@your-verified-domain
 BREVO_FROM_NAME=TickShow
 ```
 
-`SITE_URL` must be the exact public origin used by `create-checkout-session` for Stripe return URLs and by ticket QR links. CORS accepts that origin plus the local Vite origins.
+Supabase automatically injects `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` into Edge Functions. Do **not** add custom secrets beginning with `SUPABASE_`; the platform rejects them.
 
-## 2. Set the secrets on Supabase
+`SITE_URL` must be the exact public origin used by `create-checkout-session` for Stripe return URLs and by ticket QR links. CORS accepts that origin plus local Vite origins.
 
-With the Supabase CLI available in your deployment environment:
+## 2. Set secrets and deploy with Supabase CLI v3
 
-```bash
-supabase secrets set \
-  SUPABASE_URL="$SUPABASE_URL" \
-  SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-  SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY" \
-  STRIPE_MODE=test \
-  STRIPE_SECRET_KEY="$STRIPE_SECRET_KEY" \
-  STRIPE_PUBLISHABLE_KEY="$STRIPE_PUBLISHABLE_KEY" \
-  STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET" \
-  SITE_URL="$SITE_URL" \
-  BREVO_API_KEY="$BREVO_API_KEY" \
-  BREVO_FROM_EMAIL="$BREVO_FROM_EMAIL" \
-  BREVO_FROM_NAME="TickShow"
+Create `supabase/functions/.env` with the non-`SUPABASE_` values above. That file is gitignored.
+
+```powershell
+npx supabase@latest secrets set --env-file supabase/functions/.env --remote=jwwlvhfmdjzesamaxtkw --yes
 ```
 
-Apply the database migration before enabling checkout:
+Apply the migration:
 
-```bash
-supabase db push
-# or, for a manual SQL-editor deployment, run supabase/bootstrap.sql (now includes 0035)
+```powershell
+npx supabase@latest db push --remote=jwwlvhfmdjzesamaxtkw --yes
 ```
 
-Deploy the functions:
+Ensure `supabase/config.toml` contains:
 
-```bash
-supabase functions deploy create-checkout-session --no-verify-jwt
-supabase functions deploy stripe-webhook --no-verify-jwt
-supabase functions deploy send-storefront-ticket
+```toml
+[functions.create-checkout-session]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.send-storefront-ticket]
+verify_jwt = true
 ```
 
-`create-checkout-session` verifies the caller's Supabase JWT itself. `stripe-webhook` verifies the Stripe signature itself. Neither should rely on a gateway-level bypass for authorization.
+Then deploy:
+
+```powershell
+npx supabase@latest functions deploy create-checkout-session --remote=jwwlvhfmdjzesamaxtkw --yes
+npx supabase@latest functions deploy stripe-webhook --remote=jwwlvhfmdjzesamaxtkw --yes
+npx supabase@latest functions deploy send-storefront-ticket --remote=jwwlvhfmdjzesamaxtkw --yes
+```
+
+CLI v3 configures JWT verification through `supabase/config.toml`, not the removed `--no-verify-jwt` deploy flag. `create-checkout-session` verifies the caller's Supabase JWT itself. `stripe-webhook` verifies the Stripe signature itself.
+
+Secret changes are read by functions without redeploying. If a deployed function is missing or stale, list/redeploy it:
+
+```powershell
+npx supabase@latest functions list --remote=jwwlvhfmdjzesamaxtkw
+```
 
 ## 3. Configure the Stripe webhook
 
-In Stripe **Test mode**, add an endpoint:
+In Stripe **Test mode → Developers → Webhooks**, add an endpoint named `TickShow Stripe TEST Webhook`:
 
 ```text
-https://<project-ref>.supabase.co/functions/v1/stripe-webhook
+https://jwwlvhfmdjzesamaxtkw.supabase.co/functions/v1/stripe-webhook
 ```
 
 Subscribe to these events:
@@ -85,7 +91,7 @@ Subscribe to these events:
 - `payment_intent.succeeded`
 - `payment_intent.payment_failed`
 
-Copy the endpoint's signing secret into `STRIPE_WEBHOOK_SECRET`. The webhook handler:
+Copy the endpoint's Test-mode signing secret into `STRIPE_WEBHOOK_SECRET` in `supabase/functions/.env`, then push secrets again. The webhook handler:
 
 1. Verifies `Stripe-Signature` against the raw request body.
 2. Rejects `livemode: true`.
@@ -120,3 +126,16 @@ The server converts database currency units with `round(total_amount * 100)`. St
 - Live Stripe checkout, live webhook delivery, Brevo email delivery and deployed Supabase secrets: **not tested** because no credentials or dashboard access were available in this workspace.
 
 No live keys should ever be added to `.env.local` or to any `VITE_` variable.
+
+## 7. `Failed to send a request to the Edge Function`
+
+That message means the browser's `fetch()` did not receive a readable response. It is not the same as an HTTP error from the function.
+
+Check these in order:
+
+1. Browser Network tab: find the `POST .../functions/v1/create-checkout-session` or `send-storefront-ticket` request. Look for `CORS`, `blocked:mixed-content`, `ERR_NAME_NOT_RESOLVED`, `ERR_CONNECTION_REFUSED`, or a non-2xx status with no CORS headers.
+2. Confirm the deployed function exists: `npx supabase@latest functions list --remote=jwwlvhfmdjzesamaxtkw`.
+3. Confirm `VITE_SUPABASE_URL` is `https://jwwlvhfmdjzesamaxtkw.supabase.co` and the anon key is from the same project. Both are public and are inlined into the frontend build, so redeploy Vercel after changing them.
+4. Confirm the `SITE_URL` secret is the exact browser origin, including `https://` and no trailing slash. Preview deployments need their own exact origin; `VITE_SITE_URL` only affects generated SEO files.
+5. Redeploy the function after fixing `supabase/config.toml` or deployment state.
+6. If the request appears to succeed in Network but the UI still shows the error, check the Supabase Edge Function log for the invocation.

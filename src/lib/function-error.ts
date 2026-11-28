@@ -1,6 +1,9 @@
-import { FunctionsHttpError } from "@supabase/supabase-js";
+import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
 
 export async function functionErrorMessage(error: unknown, fallback: string): Promise<string> {
+  if (error instanceof FunctionsFetchError) {
+    return `${fallback} The service is unreachable from this browser origin. Confirm that the Edge Function is deployed and that SITE_URL matches this site's origin exactly.`;
+  }
   if (!(error instanceof FunctionsHttpError) || !(error.context instanceof Response)) {
     return error instanceof Error && error.message ? error.message : fallback;
   }
