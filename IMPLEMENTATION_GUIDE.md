@@ -366,6 +366,7 @@ webhook processed_at is not null
 | `Failed to send a request to the Edge Function` | Function not deployed, stale `config.toml`, wrong `VITE_SUPABASE_URL`, CORS rejection because `SITE_URL` does not match the exact browser origin, or a network failure | Check the browser Network tab, then `functions list`, secrets, and redeploy; for local dev restart `supabase stop` then `supabase start` |
 | `Payments are not configured` | Missing Stripe secrets, `STRIPE_MODE` not `test`, or a `SUPABASE_*` secret was added incorrectly | Check Edge Function secrets; Supabase injects `SUPABASE_*` automatically |
 | `Origin is not allowed` | `SITE_URL` does not match the browser origin | Set `SITE_URL` and `VITE_SITE_URL` to the exact origin |
+| `OPTIONS` returns 500 / `EDGE_FUNCTION_ERROR` | Preflight handler returned a body with status `204`; Deno rejects that response | Return `new Response(null, { status: 204, headers })` from the `OPTIONS` branch |
 | `The Stripe signature is invalid` | Wrong `STRIPE_WEBHOOK_SECRET` or webhook sent to wrong endpoint | Copy the Test-mode signing secret and push secrets again |
 | Order stays `pending` | Webhook not delivered, claim failed, or amount/currency mismatch | Check Stripe webhook logs and `payment_webhook_events` |
 | No tickets after paid | `mark_stripe_order_paid` did not complete | Check webhook logs; failed events release the claim for retry |

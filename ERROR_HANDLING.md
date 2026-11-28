@@ -52,7 +52,7 @@ Edge Functions return JSON with a short `error` string and appropriate status:
 
 Internal messages (database errors, Stripe library errors, Brevo provider text) are logged or narrowed to safe public messages. Browser code parses `FunctionsHttpError.context` through `src/lib/function-error.ts` and falls back to a generic message when the body is not usable.
 
-`Failed to send a request to the Edge Function` is `FunctionsFetchError`, not a `FunctionsHttpError`: the browser's `fetch()` never got a readable response. Common causes are a function that is not deployed, a wrong `VITE_SUPABASE_URL`, a CORS rejection because `SITE_URL` does not match the exact browser origin, a blocked request, or a network/TLS failure. The browser helper turns this into an actionable message; check the Network tab for the real cause.
+`Failed to send a request to the Edge Function` is `FunctionsFetchError`, not a `FunctionsHttpError`: the browser's `fetch()` never got a readable response. Common causes are a function that is not deployed, a wrong `VITE_SUPABASE_URL`, a CORS rejection because `SITE_URL` does not match the exact browser origin, a blocked request, or a network/TLS failure. A preflight that returns `500 EDGE_FUNCTION_ERROR` can also be caused by returning a body with HTTP `204`; use `new Response(null, { status: 204, headers })`. The browser helper turns this into an actionable message; check the Network tab for the real cause.
 
 ## Webhook retries and idempotency
 
