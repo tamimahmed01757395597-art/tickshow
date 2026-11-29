@@ -1,5 +1,6 @@
 import {
   TICKET_LOGO_PANEL,
+  getTicketBackgroundPlacement,
   getTicketLogoPlacement,
   normalizeTicketDesign,
 } from "./ticket-design.ts";
@@ -139,7 +140,7 @@ export async function addTicketPages(
     pdf.setFillColor(...background);
     pdf.rect(0, 0, pageWidth, pageHeight, "F");
     if (assets?.background) {
-      const image = fitImage(assets.background, pageWidth, pageHeight);
+      const image = getTicketBackgroundPlacement(assets.background, design);
       pdf.addImage(
         assets.background.data,
         assets.background.format,
@@ -257,18 +258,3 @@ export async function addTicketPages(
   }
 }
 
-function fitImage(
-  image: TicketArtwork,
-  maxWidth: number,
-  maxHeight: number,
-) {
-  const ratio = Math.min(maxWidth / image.width, maxHeight / image.height);
-  const width = image.width * ratio;
-  const height = image.height * ratio;
-  return {
-    x: (maxWidth - width) / 2,
-    y: (maxHeight - height) / 2,
-    width,
-    height,
-  };
-}

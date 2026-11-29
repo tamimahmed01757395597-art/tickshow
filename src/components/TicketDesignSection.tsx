@@ -6,6 +6,8 @@ import { requireSupabase } from "../lib/supabase";
 import {
   DEFAULT_TICKET_DESIGN,
   TICKET_LOGO_PANEL,
+  TICKET_PAGE,
+  getTicketBackgroundPlacement,
   getTicketLogoPlacement,
   normalizeTicketDesign,
   ticketDesignToJson,
@@ -46,12 +48,31 @@ function TicketPreview({
     width: TICKET_LOGO_PANEL.width,
     height: TICKET_LOGO_PANEL.height,
   });
+  const [backgroundSize, setBackgroundSize] = useState<{ width: number; height: number }>({
+    width: TICKET_PAGE.width,
+    height: TICKET_PAGE.height,
+  });
+  useEffect(() => {
+    if (!backgroundUrl) {
+      setBackgroundSize({ width: TICKET_PAGE.width, height: TICKET_PAGE.height });
+      return;
+    }
+    const image = new Image();
+    image.onload = () =>
+      setBackgroundSize({
+        width: image.naturalWidth || TICKET_PAGE.width,
+        height: image.naturalHeight || TICKET_PAGE.height,
+      });
+    image.src = backgroundUrl;
+    return () => {
+      image.onload = null;
+    };
+  }, [backgroundUrl]);
   const style = {
     "--ticket-background": design.backgroundColor,
     "--ticket-primary": design.primaryColor,
     "--ticket-secondary": design.secondaryColor,
     "--ticket-align": design.textAlign,
-    backgroundImage: backgroundUrl ? `url("${backgroundUrl}")` : undefined,
   } as CSSProperties;
   const logoPlacement = getTicketLogoPlacement(logoSize, design);
   const logoStyle = {
@@ -59,6 +80,13 @@ function TicketPreview({
     top: `${(logoPlacement.y / TICKET_LOGO_PANEL.height) * 100}%`,
     width: `${(logoPlacement.width / TICKET_LOGO_PANEL.width) * 100}%`,
     height: `${(logoPlacement.height / TICKET_LOGO_PANEL.height) * 100}%`,
+  } as CSSProperties;
+  const backgroundPlacement = getTicketBackgroundPlacement(backgroundSize, design);
+  const backgroundStyle = {
+    left: `${(backgroundPlacement.x / TICKET_PAGE.width) * 100}%`,
+    top: `${(backgroundPlacement.y / TICKET_PAGE.height) * 100}%`,
+    width: `${(backgroundPlacement.width / TICKET_PAGE.width) * 100}%`,
+    height: `${(backgroundPlacement.height / TICKET_PAGE.height) * 100}%`,
   } as CSSProperties;
   const title = design.title.trim() || event.title;
   const facts = [
@@ -76,25 +104,32 @@ function TicketPreview({
       style={style}
       aria-label="Live ticket preview"
     >
-      <header className="ticket-preview-header">
-        <div className="ticket-preview-brand">
-          <div className="ticket-preview-logo-frame">
-            {logoUrl && (
-              <img
-                src={logoUrl}
-                alt="Event logo"
-                style={logoStyle}
-                onLoad={(event) =>
-                  setLogoSize({
-                    width: event.currentTarget.naturalWidth || TICKET_LOGO_PANEL.width,
-                    height: event.currentTarget.naturalHeight || TICKET_LOGO_PANEL.height,
-                  })
-                }
-              />
-            )}
-          </div>
-          <strong>TICKSHOW</strong>
+      {backgroundUrl && (
+        <img
+          className="ticket-preview-background"
+          src={backgroundUrl}
+          alt=""
+          aria-hidden="true"
+          style={backgroundStyle}
+        />
+      )}
+      {logoUrl && (
+        <div className="ticket-preview-logo-frame">
+          <img
+            src={logoUrl}
+            alt="Event logo"
+            style={logoStyle}
+            onLoad={(event) =>
+              setLogoSize({
+                width: event.currentTarget.naturalWidth || TICKET_LOGO_PANEL.width,
+                height: event.currentTarget.naturalHeight || TICKET_LOGO_PANEL.height,
+              })
+            }
+          />
         </div>
+      )}
+      <strong className={`ticket-preview-brand-text${logoUrl ? " has-logo" : ""}`}>TICKSHOW</strong>
+      <header className="ticket-preview-header">
         <h3 style={{ fontSize: `${design.fontSize}px` }}>{title}</h3>
         {design.subtitle && <p>{design.subtitle}</p>}
       </header>
@@ -241,6 +276,18 @@ export default function TicketDesignSection() {
       logoScale: 1,
       logoOffsetX: 0,
       logoOffsetY: 0,
+    }));
+    setError("");
+    setNotice("");
+  };
+
+  const resetBackgroundPlacement = () => {
+    setDesign((current) => ({
+      ...current,
+      backgroundFit: "cover",
+      backgroundScale: 1,
+      backgroundOffsetX: 0,
+      backgroundOffsetY: 0,
     }));
     setError("");
     setNotice("");
@@ -463,6 +510,68 @@ export default function TicketDesignSection() {
                 Remove background image
               </button>
             )}
+            <div className="ticket-design-logo-controls">
+              <p className="ticket-design-hint">
+                Backgrounds fill the full A6 ticket automatically. Adjust these only if your artwork
+                needs a different crop or position.
+              </p>
+              <div className="ticket-design-split">
+                <label>
+                  <span>Background fit</span>
+                  <select
+                    value={design.backgroundFit}
+                    onChange={(event) =>
+                      setField("backgroundFit", event.target.value as TicketDesign["backgroundFit"])
+                    }
+                  >
+                    <option value="cover">Fill ticket</option>
+                    <option value="contain">Fit inside</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Background size · {design.backgroundScale.toFixed(1)}×</span>
+                  <input
+                    type="range"
+                    min="0.5"
+                    max="2"
+                    step="0.05"
+                    value={design.backgroundScale}
+                    onChange={(event) => setField("backgroundScale", Number(event.target.value))}
+                  />
+                </label>
+              </div>
+              <div className="ticket-design-split">
+                <label>
+                  <span>Shift sideways · {design.backgroundOffsetX} mm</span>
+                  <input
+                    type="range"
+                    min="-20"
+                    max="20"
+                    step="0.5"
+                    value={design.backgroundOffsetX}
+                    onChange={(event) => setField("backgroundOffsetX", Number(event.target.value))}
+                  />
+                </label>
+                <label>
+                  <span>Shift vertically · {design.backgroundOffsetY} mm</span>
+                  <input
+                    type="range"
+                    min="-30"
+                    max="30"
+                    step="0.5"
+                    value={design.backgroundOffsetY}
+                    onChange={(event) => setField("backgroundOffsetY", Number(event.target.value))}
+                  />
+                </label>
+              </div>
+              <button
+                className="admin-button admin-button-quiet"
+                type="button"
+                onClick={resetBackgroundPlacement}
+              >
+                Reset background placement
+              </button>
+            </div>
           </section>
 
           <section className="ticket-design-card">

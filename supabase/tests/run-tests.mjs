@@ -1092,11 +1092,24 @@ async function testStorefrontShowcase() {
         Number(defaultDesign.logoOffsetY) === 0,
       JSON.stringify(defaultDesign),
     );
+    ok(
+      "ticket design defaults include background fit controls",
+      defaultDesign.backgroundFit === "cover" &&
+        Number(defaultDesign.backgroundScale) === 1 &&
+        Number(defaultDesign.backgroundOffsetX) === 0 &&
+        Number(defaultDesign.backgroundOffsetY) === 0,
+      JSON.stringify(defaultDesign),
+    );
 
     const backfilled = await q(
-      "SELECT ticket_design ? 'logoFit' AS has_fit FROM public.storefront_events WHERE slug = 'showcase-alpha'",
+      `SELECT ticket_design ? 'logoFit' AS has_logo_fit,
+              ticket_design ? 'backgroundFit' AS has_background_fit
+         FROM public.storefront_events WHERE slug = 'showcase-alpha'`,
     );
-    ok("showcase designs receive logo fit defaults", backfilled.rows[0]?.has_fit === true);
+    ok(
+      "showcase designs receive image fit defaults",
+      backfilled.rows[0]?.has_logo_fit === true && backfilled.rows[0]?.has_background_fit === true,
+    );
   });
 
   await asAnon(async () => {

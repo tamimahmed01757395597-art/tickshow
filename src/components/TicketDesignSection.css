@@ -198,42 +198,54 @@
   border: 3px solid var(--ticket-secondary);
   border-top: 9px solid var(--ticket-primary);
   background-color: var(--ticket-background);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
   color: var(--ticket-secondary);
   text-align: var(--ticket-align);
 }
 
+.ticket-preview-background {
+  position: absolute;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+}
+
 .ticket-preview-header {
+  position: relative;
+  z-index: 1;
   display: flex;
   min-height: 0;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 5px;
-  padding: 24px 27px 8px;
+  padding: 77px 27px 8px;
   overflow: visible;
 }
 
 .ticket-preview.is-large .ticket-preview-header {
-  padding: 30px 33px 10px;
+  padding: 92px 33px 10px;
 }
 
-.ticket-preview-brand {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  gap: 14px;
+.ticket-preview-brand-text {
+  position: absolute;
+  z-index: 2;
+  top: 7.4%;
+  left: 7.62%;
   color: var(--ticket-secondary);
   font-size: 9px;
   letter-spacing: 0.12em;
 }
 
+.ticket-preview-brand-text.has-logo {
+  left: 32.38%;
+}
+
 .ticket-preview-logo-frame {
-  position: relative;
-  width: 24.5%;
-  aspect-ratio: 22 / 14;
-  flex: 0 0 auto;
+  position: absolute;
+  z-index: 2;
+  top: 6.08%;
+  left: 7.62%;
+  width: 20.95%;
+  height: 9.46%;
 }
 
 .ticket-preview-logo-frame::after {
@@ -270,6 +282,8 @@
 }
 
 .ticket-preview-facts {
+  position: relative;
+  z-index: 1;
   display: grid;
   align-content: center;
   gap: 5px;
@@ -278,7 +292,6 @@
   padding: 10px 14px;
   overflow: hidden;
   border-top: 3px solid var(--ticket-secondary);
-  background: var(--ticket-background);
   text-align: left;
 }
 
@@ -301,6 +314,8 @@
 }
 
 .ticket-preview-code {
+  position: relative;
+  z-index: 1;
   grid-row: 3;
   display: flex;
   min-height: 0;
@@ -309,7 +324,6 @@
   justify-content: center;
   gap: 4px;
   padding: 5px 12px 24px;
-  background: var(--ticket-background);
   text-align: center;
 }
 
@@ -344,6 +358,7 @@
 
 .ticket-preview-footer {
   position: absolute;
+  z-index: 1;
   right: 7px;
   bottom: 3px;
   left: 7px;
@@ -352,7 +367,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   padding: 3px;
-  background: var(--ticket-background);
   font-size: 8px;
   line-height: 1.2;
   overflow-wrap: anywhere;

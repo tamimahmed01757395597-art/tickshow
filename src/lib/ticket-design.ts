@@ -11,6 +11,10 @@ export type TicketDesign = {
   logoScale: number;
   logoOffsetX: number;
   logoOffsetY: number;
+  backgroundFit: LogoFit;
+  backgroundScale: number;
+  backgroundOffsetX: number;
+  backgroundOffsetY: number;
   backgroundImagePath: string | null;
   title: string;
   subtitle: string;
@@ -35,6 +39,10 @@ export const DEFAULT_TICKET_DESIGN: TicketDesign = {
   logoScale: 1,
   logoOffsetX: 0,
   logoOffsetY: 0,
+  backgroundFit: "cover",
+  backgroundScale: 1,
+  backgroundOffsetX: 0,
+  backgroundOffsetY: 0,
   backgroundImagePath: null,
   title: "",
   subtitle: "ADMIT ONE",
@@ -61,6 +69,10 @@ export function ticketDesignToJson(design: TicketDesign): Json {
     logoScale: design.logoScale,
     logoOffsetX: design.logoOffsetX,
     logoOffsetY: design.logoOffsetY,
+    backgroundFit: design.backgroundFit,
+    backgroundScale: design.backgroundScale,
+    backgroundOffsetX: design.backgroundOffsetX,
+    backgroundOffsetY: design.backgroundOffsetY,
     backgroundImagePath: design.backgroundImagePath,
     title: design.title,
     subtitle: design.subtitle,
@@ -137,6 +149,10 @@ export function normalizeTicketDesign(value: unknown): TicketDesign {
     logoScale: number("logoScale", defaults.logoScale, 0.5, 2),
     logoOffsetX: number("logoOffsetX", defaults.logoOffsetX, -8, 12),
     logoOffsetY: number("logoOffsetY", defaults.logoOffsetY, -6, 8),
+    backgroundFit: choice("backgroundFit", ["contain", "cover"], defaults.backgroundFit),
+    backgroundScale: number("backgroundScale", defaults.backgroundScale, 0.5, 2),
+    backgroundOffsetX: number("backgroundOffsetX", defaults.backgroundOffsetX, -20, 20),
+    backgroundOffsetY: number("backgroundOffsetY", defaults.backgroundOffsetY, -30, 30),
     backgroundImagePath: path("backgroundImagePath"),
     title: text("title", defaults.title, 120),
     subtitle: text("subtitle", defaults.subtitle, 160),
@@ -153,7 +169,8 @@ export function normalizeTicketDesign(value: unknown): TicketDesign {
   };
 }
 
-/** The A6 logo/art panel used by both the designer preview and the PDF. */
+/** A6 page and logo/art panel geometry shared by the preview and PDF. */
+export const TICKET_PAGE = Object.freeze({ width: 105, height: 148 });
 export const TICKET_LOGO_PANEL = Object.freeze({
   x: 8,
   y: 9,
@@ -161,35 +178,68 @@ export const TICKET_LOGO_PANEL = Object.freeze({
   height: 14,
 });
 
-export type TicketLogoPlacement = {
+export type TicketImagePlacement = {
   x: number;
   y: number;
   width: number;
   height: number;
 };
 
+export type TicketLogoPlacement = TicketImagePlacement;
+
 /**
- * Computes where the logo is drawn inside its panel, in millimetres.
- * Offsets are relative to the auto-fitted centre so the same values work for
- * any uploaded aspect ratio.
+ * Computes an image rectangle inside a frame, in millimetres. Offsets are
+ * relative to the auto-fitted centre so the same values work for any uploaded
+ * aspect ratio.
  */
-export function getTicketLogoPlacement(
+export function getTicketImagePlacement(
   image: { width: number; height: number },
-  design: TicketDesign,
-): TicketLogoPlacement {
-  const panel = TICKET_LOGO_PANEL;
+  frame: { width: number; height: number },
+  fit: LogoFit,
+  scale: number,
+  offsetX: number,
+  offsetY: number,
+): TicketImagePlacement {
   const imageWidth = Math.max(1, image.width);
   const imageHeight = Math.max(1, image.height);
   const fitRatio =
-    design.logoFit === "cover"
-      ? Math.max(panel.width / imageWidth, panel.height / imageHeight)
-      : Math.min(panel.width / imageWidth, panel.height / imageHeight);
-  const width = imageWidth * fitRatio * design.logoScale;
-  const height = imageHeight * fitRatio * design.logoScale;
+    fit === "cover"
+      ? Math.max(frame.width / imageWidth, frame.height / imageHeight)
+      : Math.min(frame.width / imageWidth, frame.height / imageHeight);
+  const width = imageWidth * fitRatio * scale;
+  const height = imageHeight * fitRatio * scale;
   return {
-    x: (panel.width - width) / 2 + design.logoOffsetX,
-    y: (panel.height - height) / 2 + design.logoOffsetY,
+    x: (frame.width - width) / 2 + offsetX,
+    y: (frame.height - height) / 2 + offsetY,
     width,
     height,
   };
+}
+
+export function getTicketLogoPlacement(
+  image: { width: number; height: number },
+  design: TicketDesign,
+): TicketImagePlacement {
+  return getTicketImagePlacement(
+    image,
+    TICKET_LOGO_PANEL,
+    design.logoFit,
+    design.logoScale,
+    design.logoOffsetX,
+    design.logoOffsetY,
+  );
+}
+
+export function getTicketBackgroundPlacement(
+  image: { width: number; height: number },
+  design: TicketDesign,
+): TicketImagePlacement {
+  return getTicketImagePlacement(
+    image,
+    TICKET_PAGE,
+    design.backgroundFit,
+    design.backgroundScale,
+    design.backgroundOffsetX,
+    design.backgroundOffsetY,
+  );
 }
