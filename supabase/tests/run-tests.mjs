@@ -621,8 +621,17 @@ async function testRls() {
     );
     const reviews = await ids("SELECT id FROM public.reviews");
     ok("anon sees only approved reviews", reviews.length === 1, JSON.stringify(reviews));
-    const settings = await ids("SELECT id FROM public.platform_settings");
-    ok("anon sees only public settings", settings.length === 1, JSON.stringify(settings));
+    const settingsResult = await q("SELECT key FROM public.platform_settings");
+    const settingKeys = settingsResult.rows.map((row) => row.key);
+    ok(
+      "anon sees only public settings",
+      settingKeys.length === 3 &&
+        settingKeys.includes("public.notice") &&
+        settingKeys.includes("public.announcement") &&
+        settingKeys.includes("public.support_email") &&
+        !settingKeys.includes("internal.rate"),
+      JSON.stringify(settingKeys),
+    );
     const audit = await count("SELECT count(*) FROM public.audit_logs");
     ok("anon cannot read audit logs", audit === 0);
   });
@@ -2026,6 +2035,84 @@ async function testAdminUserManagementAndCancellation() {
   });
 }
 
+async function testPlatformSettings() {
+  console.log("\n[12] Platform settings administration");
+
+  await asAnon(async () => {
+    await expectError(
+      "anonymous callers cannot edit platform settings",
+      "SELECT public.admin_set_platform_setting('public.announcement', '\"hi\"'::jsonb, NULL)",
+    );
+  });
+
+  await asAuth(USER.customerB, "customer-b@tickshow.test", async () => {
+    await expectError(
+      "customers cannot edit platform settings",
+      "SELECT public.admin_set_platform_setting('public.announcement', '\"hi\"'::jsonb, NULL)",
+    );
+  });
+
+  await asAuth(USER.staff, "staff@tickshow.test", async () => {
+    await expectError(
+      "staff cannot edit platform settings",
+      "SELECT public.admin_set_platform_setting('public.announcement', '\"hi\"'::jsonb, NULL)",
+    );
+  });
+
+  await asAuth(USER.admin, "admin@tickshow.test", async () => {
+    await expectError(
+      "admins cannot bypass the settings RPC with direct updates",
+      "UPDATE public.platform_settings SET value = '\"x\"'::jsonb WHERE key = 'public.announcement'",
+    );
+    await expectError(
+      "admins cannot edit unknown platform settings",
+      "SELECT public.admin_set_platform_setting('secret.key', '\"x\"'::jsonb, NULL)",
+    );
+    await expectError(
+      "admins cannot store non-text platform values",
+      "SELECT public.admin_set_platform_setting('public.announcement', '123'::jsonb, NULL)",
+    );
+
+    await q(
+      "SELECT public.admin_set_platform_setting('public.announcement', '\"Doors at 7pm\"'::jsonb, 'Test announcement')",
+    );
+    const saved = await q(
+      `SELECT value #>> '{}' AS value, is_public, updated_by
+         FROM public.platform_settings WHERE key = 'public.announcement'`,
+    );
+    ok(
+      "admins can save public platform settings through the RPC",
+      saved.rows[0]?.value === "Doors at 7pm" &&
+        saved.rows[0]?.is_public === true &&
+        saved.rows[0]?.updated_by === USER.admin,
+      JSON.stringify(saved.rows[0]),
+    );
+
+    const audit = await q(
+      `SELECT count(*)::int AS count
+         FROM public.audit_logs
+        WHERE entity_type = 'platform_settings'
+          AND entity_id = (SELECT id FROM public.platform_settings WHERE key = 'public.announcement')`,
+    );
+    ok(
+      "platform setting changes are audited",
+      Number(audit.rows[0]?.count) >= 1,
+      JSON.stringify(audit.rows[0]),
+    );
+  });
+
+  await asAnon(async () => {
+    const value = await q(
+      "SELECT value #>> '{}' AS value FROM public.platform_settings WHERE key = 'public.announcement'",
+    );
+    ok(
+      "public setting values are readable anonymously",
+      value.rows[0]?.value === "Doors at 7pm",
+      JSON.stringify(value.rows[0]),
+    );
+  });
+}
+
 async function run() {
   console.log("TickShow database validation (PGlite in-memory PostgreSQL)");
   await applyShims();
@@ -2042,6 +2129,7 @@ async function run() {
   await testAccountDeletion();
   await testAdminAccessGuard();
   await testAdminUserManagementAndCancellation();
+  await testPlatformSettings();
 
   console.log(`\nRESULT: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;

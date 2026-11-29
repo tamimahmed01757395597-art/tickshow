@@ -453,7 +453,7 @@ Role-gated at `#/tickshow-control`. Eleven nested sections:
 | Staff & roles | Assign/remove roles through secure RPCs; issue single-use admin invites |
 | Event showcase | Create/edit/delete showcase cards and control visibility, grouping and carousel order |
 | Ticket design | Saved event-specific layouts for printable customer tickets |
-| Platform settings | Read-only configuration protected by administrator RLS |
+| Platform settings | Editable public site configuration (announcement banner, support email) saved through an admin-guarded RPC and audited |
 
 ### 7.15 Event showcase editor
 

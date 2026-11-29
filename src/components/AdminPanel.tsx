@@ -56,7 +56,7 @@ const SECTION_DESCRIPTIONS: Record<AdminSection, string> = {
   staff: "Assign roles and issue single-use administrator invitations.",
   showcase: "Control upcoming, ongoing, past and carousel events shown on the storefront.",
   "ticket-design": "Create a saved, event-specific layout for printable customer tickets.",
-  settings: "Read-only platform configuration protected by administrator row-level security.",
+  settings: "Edit public site configuration; changes are audited and appear on the storefront.",
 };
 
 type EditField = {
@@ -873,10 +873,35 @@ function ActivitySection() {
 
 function SettingsSection() {
   const { data, error, loading, reload } = useAdminFetch(api.fetchPlatformSettings);
+  const [editing, setEditing] = useState<PlatformSettingView | null>(null);
+  const editableKeys = ["public.announcement", "public.support_email"];
+
+  const settingsFields = (row: PlatformSettingView): EditField[] => [
+    {
+      key: "value",
+      label: row.key === "public.announcement" ? "Announcement text" : "Support email",
+      type: row.key === "public.announcement" ? "textarea" : "email",
+      full: true,
+      hint: row.description ?? undefined,
+    },
+    { key: "description", label: "Admin note", type: "text", full: true },
+  ];
+
+  const saveSetting = async (values: Record<string, string>) => {
+    if (!editing) return;
+    await api.updatePlatformSetting(
+      editing.key,
+      values.value ?? "",
+      values.description?.trim() || null,
+    );
+    reload();
+  };
+
   return (
     <SectionState loading={loading} error={error} onRetry={reload}>
       <div className="admin-readonly-note">
-        Platform settings are read-only here; changes require a server-side administrator operation.
+        Public values appear on the storefront. Edits go through the server-side admin guard and are
+        recorded in the activity log.
       </div>
       <DataTable<PlatformSettingView>
         rows={data ?? []}
@@ -887,8 +912,36 @@ function SettingsSection() {
           { label: "Description", render: (row) => row.description ?? "—" },
           { label: "Visibility", render: (row) => <StatusPill value={row.is_public ? "public" : "private"} /> },
           { label: "Updated", render: (row) => formatDate(row.updated_at) },
+          {
+            label: "Action",
+            render: (row) =>
+              editableKeys.includes(row.key) ? (
+                <button
+                  className="admin-button admin-button-quiet"
+                  type="button"
+                  onClick={() => setEditing(row)}
+                >
+                  Edit
+                </button>
+              ) : (
+                <span>—</span>
+              ),
+          },
         ]}
       />
+      {editing && (
+        <EditModal
+          title={`Edit ${editing.key}`}
+          fields={settingsFields(editing)}
+          initial={{
+            value: typeof editing.value === "string" ? editing.value : "",
+            description: editing.description ?? "",
+          }}
+          onSave={saveSetting}
+          onClose={() => setEditing(null)}
+          saveLabel="Save setting"
+        />
+      )}
     </SectionState>
   );
 }

@@ -477,6 +477,20 @@ export async function updateProfileStatus(
   if (error) throw new Error(error.message);
 }
 
+/** Saves a known public platform setting through the server-side admin guard. */
+export async function updatePlatformSetting(
+  key: string,
+  value: string,
+  description: string | null,
+): Promise<void> {
+  const { error } = await requireSupabase().rpc("admin_set_platform_setting", {
+    p_key: key,
+    p_value: value,
+    p_description: description,
+  });
+  if (error) throw new Error(error.message);
+}
+
 /** Permanently removes a customer account while preserving anonymized orders. */
 export async function deleteUser(id: string): Promise<void> {
   const { error } = await requireSupabase().rpc("admin_delete_user", { p_user_id: id });

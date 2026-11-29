@@ -117,6 +117,39 @@ textarea:focus-visible {
   scroll-margin-top: calc(88px + env(safe-area-inset-top, 0px));
 }
 
+.site-announcement {
+  position: fixed;
+  z-index: 200;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px calc(var(--page-gutter) + 8px);
+  border-bottom: 2px solid var(--ink);
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+body.has-announcement {
+  padding-top: 34px;
+}
+
+body.has-announcement .site-header {
+  top: 34px;
+}
+
+body.has-announcement .section-anchor {
+  scroll-margin-top: calc(122px + env(safe-area-inset-top, 0px));
+}
+
 /* Header */
 
 .site-header {

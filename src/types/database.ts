@@ -1198,6 +1198,10 @@ export type Database = {
         Args: { p_user_id: string };
         Returns: undefined;
       };
+      admin_set_platform_setting: {
+        Args: { p_key: string; p_value: Json; p_description?: string | null };
+        Returns: Database["public"]["Tables"]["platform_settings"]["Row"];
+      };
       has_role: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] };
         Returns: boolean;

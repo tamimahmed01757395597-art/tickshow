@@ -6,6 +6,7 @@ import Brand from "./Brand";
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { submitSupportMessage } from "../lib/support";
+import { usePublicPlatformSettings } from "../lib/platform-settings";
 
 export type FooterPageKey =
   | "events"
@@ -261,6 +262,26 @@ const INFO_PAGES: Record<
   },
 };
 
+const DEFAULT_SUPPORT_EMAIL = "support@tickshow.com";
+
+function withSupportEmail(pages: Record<string, PageData>, email: string) {
+  const supportEmail = email.trim() || DEFAULT_SUPPORT_EMAIL;
+  if (supportEmail === DEFAULT_SUPPORT_EMAIL) return pages;
+  const next = structuredClone(pages);
+  for (const page of Object.values(next)) {
+    for (const section of page.sections) {
+      section.paragraphs = section.paragraphs?.map((text) =>
+        text.split(DEFAULT_SUPPORT_EMAIL).join(supportEmail),
+      );
+      section.items = section.items?.map((item) => ({
+        ...item,
+        detail: item.detail.split(DEFAULT_SUPPORT_EMAIL).join(supportEmail),
+      }));
+    }
+  }
+  return next;
+}
+
 const PAGE_TITLES: Record<FooterPageKey, string> = {
   events: "Explore events",
   upcoming: "Upcoming events",
@@ -463,6 +484,7 @@ export default function FooterPage({
   events: TickShowEvent[];
   onOpenEvent: (event: TickShowEvent) => void;
 }) {
+  const { supportEmail } = usePublicPlatformSettings();
   useEffect(() => {
     document.title = `${PAGE_TITLES[page]} | TickShow`;
     return () => {
@@ -533,7 +555,7 @@ export default function FooterPage({
     );
   }
 
-  const data = INFO_PAGES[page];
+  const data = withSupportEmail(INFO_PAGES, supportEmail)[page];
   const showForm = page === "contact" || page === "support";
 
   return (

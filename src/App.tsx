@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { EventCategory, TickShowEvent } from "./data/events";
 import { useStorefrontEvents } from "./lib/storefront";
 import type { StorefrontEvent } from "./lib/storefront";
+import { usePublicPlatformSettings } from "./lib/platform-settings";
 import Brand from "./components/Brand";
 import CheckoutPage from "./components/CheckoutPage";
 import CoverflowCarousel from "./components/CoverflowCarousel";
@@ -1151,6 +1152,13 @@ function App() {
   const [route, setRoute] = useState<Route>(getRoute);
   const { events: showcaseEvents } = useStorefrontEvents();
   const { user, loading: authLoading } = useAuth();
+  const { announcement } = usePublicPlatformSettings();
+  const announcementText = announcement.trim();
+
+  useEffect(() => {
+    document.body.classList.toggle("has-announcement", Boolean(announcementText));
+    return () => document.body.classList.remove("has-announcement");
+  }, [announcementText]);
 
   useEffect(() => {
     const handleHashChange = () => setRoute(getRoute());
@@ -1343,7 +1351,16 @@ function App() {
     );
   }
 
-  return <FooterReveal content={pageContent} footer={<Footer />} />;
+  return (
+    <>
+      {announcementText && (
+        <div className="site-announcement" role="status">
+          <span>{announcementText}</span>
+        </div>
+      )}
+      <FooterReveal content={pageContent} footer={<Footer />} />
+    </>
+  );
 }
 
 export default App;
