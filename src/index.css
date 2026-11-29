@@ -3559,6 +3559,67 @@ body.has-announcement .section-anchor {
   text-transform: uppercase;
 }
 
+/* Essential cookie notice */
+
+.cookie-banner {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px clamp(16px, 4vw, 40px);
+  border-top: 2px solid var(--accent);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 -8px 28px rgb(0 0 0 / 18%);
+}
+
+.cookie-banner strong {
+  font-family: var(--display);
+  font-size: 18px;
+}
+
+.cookie-banner p {
+  max-width: 76ch;
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cookie-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cookie-actions a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.cookie-actions .button {
+  background: var(--accent);
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .cookie-banner {
+    align-items: flex-start;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cookie-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 /* Sticky phone-width call to action */
 
 .sticky-mobile-cta {

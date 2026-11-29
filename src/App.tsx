@@ -21,6 +21,8 @@ import type { FooterPageKey } from "./components/FooterPages";
 import FooterReveal from "./components/FooterReveal";
 import { EventsSkeleton, LoadingState, PublicErrorState } from "./components/LoadingState";
 import MobileStickyCta from "./components/MobileStickyCta";
+import CookieBanner from "./components/CookieBanner";
+import { initAnalytics } from "./lib/analytics";
 import { optimizedImageUrl, responsiveImageSrcSet } from "./lib/images";
 import AdminPanel from "./components/AdminPanel";
 import {
@@ -1243,6 +1245,10 @@ function App() {
   const announcementText = announcement.trim();
 
   useEffect(() => {
+    initAnalytics();
+  }, []);
+
+  useEffect(() => {
     document.body.classList.toggle("has-announcement", Boolean(announcementText));
     return () => document.body.classList.remove("has-announcement");
   }, [announcementText]);
@@ -1503,6 +1509,7 @@ function App() {
         </div>
       )}
       <FooterReveal content={pageContent} footer={<Footer />} />
+      <CookieBanner />
       <MobileStickyCta href={stickyCtaHref} label={stickyCtaLabel} />
     </>
   );
