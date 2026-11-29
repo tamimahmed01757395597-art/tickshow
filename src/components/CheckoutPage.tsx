@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import type { TickShowEvent } from "../data/events";
 import { MAX_TICKETS_PER_ORDER, formatTaka } from "../data/bookings";
 import { startStripeCheckout } from "../lib/checkout";
+import { optimizedImageUrl, responsiveImageSrcSet } from "../lib/images";
 import { useAuth } from "../lib/auth";
 import Brand from "./Brand";
 import { Icon } from "./Icon";
@@ -200,8 +201,13 @@ export default function CheckoutPage({
               <aside className="checkout-summary" aria-label="Order summary">
                 <img
                   className="checkout-summary-image"
-                  src={event.image}
+                  src={optimizedImageUrl(event.image, 800)}
+                  srcSet={responsiveImageSrcSet(event.image)}
+                  sizes="(max-width: 900px) 100vw, 360px"
                   alt={event.imageAlt}
+                  width={1200}
+                  height={675}
+                  decoding="async"
                 />
                 <p className="event-facts-kicker">Order summary</p>
                 <h2>{event.title}</h2>

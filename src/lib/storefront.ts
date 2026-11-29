@@ -69,11 +69,13 @@ export function useStorefrontEvents() {
   const [events, setEvents] = useState<StorefrontEvent[]>([]);
   const [loading, setLoading] = useState(Boolean(supabase));
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!supabase) return;
     let active = true;
     setLoading(true);
+    setError("");
     fetchStorefrontEvents()
       .then((rows) => {
         if (active) setEvents(rows);
@@ -88,7 +90,9 @@ export function useStorefrontEvents() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
-  return { events, loading, error };
+  const reload = () => setAttempt((value) => value + 1);
+
+  return { events, loading, error, reload };
 }

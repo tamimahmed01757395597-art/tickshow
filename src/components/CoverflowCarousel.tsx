@@ -3,6 +3,7 @@ import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import type { MotionValue } from "motion/react";
 import type { TickShowEvent } from "../data/events";
+import { optimizedImageUrl, responsiveImageSrcSet } from "../lib/images";
 
 type CoverflowCarouselProps = {
   events: TickShowEvent[];
@@ -109,9 +110,14 @@ function CoverflowItem({
       >
         <img
           className="cf-image"
-          src={event.image}
+          src={optimizedImageUrl(event.image, 800)}
+          srcSet={responsiveImageSrcSet(event.image)}
+          sizes="(max-width: 600px) 78vw, 420px"
           alt={event.imageAlt}
+          width={1200}
+          height={675}
           draggable={false}
+          loading="lazy"
           decoding="async"
         />
         <span className="cf-shade" aria-hidden="true" />

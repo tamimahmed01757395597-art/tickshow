@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { TickShowEvent } from "../data/events";
+import { optimizedImageUrl, responsiveImageSrcSet } from "../lib/images";
 import Brand from "./Brand";
 import { Icon } from "./Icon";
 
@@ -47,10 +48,13 @@ export default function EventPage({
 
           <img
             className="event-page-hero"
-            src={event.image}
+            src={optimizedImageUrl(event.image, 1200)}
+            srcSet={responsiveImageSrcSet(event.image)}
+            sizes="(max-width: 900px) 100vw, 960px"
             alt={event.imageAlt}
             width={1200}
             height={675}
+            decoding="async"
           />
 
           <div className="event-page-layout">

@@ -7,6 +7,8 @@ import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { submitSupportMessage } from "../lib/support";
 import { usePublicPlatformSettings } from "../lib/platform-settings";
+import { optimizedImageUrl, responsiveImageSrcSet } from "../lib/images";
+import { EventsSkeleton, PublicErrorState } from "./LoadingState";
 
 export type FooterPageKey =
   | "events"
@@ -361,7 +363,16 @@ function EventGrid({
     <div className="page-event-grid">
       {events.map((event) => (
         <article className={`page-event-card${event.isCancelled ? " is-cancelled" : ""}`} key={event.id}>
-          <img src={event.image} alt={event.imageAlt} loading="lazy" />
+          <img
+            src={optimizedImageUrl(event.image, 800)}
+            srcSet={responsiveImageSrcSet(event.image)}
+            sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw"
+            alt={event.imageAlt}
+            width={1200}
+            height={675}
+            loading="lazy"
+            decoding="async"
+          />
           <div className="page-event-body">
             <span className="page-event-tag">{event.category}</span>
             {event.isCancelled && <span className="event-cancelled-badge">Cancelled</span>}
@@ -478,10 +489,16 @@ function MessageForm({
 export default function FooterPage({
   page,
   events,
+  loading,
+  error,
+  onRetry,
   onOpenEvent,
 }: {
   page: FooterPageKey;
   events: TickShowEvent[];
+  loading: boolean;
+  error: string;
+  onRetry: () => void;
   onOpenEvent: (event: TickShowEvent) => void;
 }) {
   const { supportEmail } = usePublicPlatformSettings();
@@ -500,7 +517,11 @@ export default function FooterPage({
         accent="events"
         intro="Every show, game and gathering across Manikganj, Dhaka. Pick a card for the full details."
       >
-        {events.length ? (
+        {loading ? (
+          <EventsSkeleton />
+        ) : error ? (
+          <PublicErrorState message={error} onRetry={onRetry} />
+        ) : events.length ? (
           <EventGrid events={events} onOpenEvent={onOpenEvent} />
         ) : (
           <p className="footer-page-intro">No events are listed right now. Please check back soon.</p>

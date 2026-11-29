@@ -19,6 +19,8 @@ import type { IconName } from "./components/Icon";
 import FooterPage from "./components/FooterPages";
 import type { FooterPageKey } from "./components/FooterPages";
 import FooterReveal from "./components/FooterReveal";
+import { EventsSkeleton, LoadingState, PublicErrorState } from "./components/LoadingState";
+import { optimizedImageUrl, responsiveImageSrcSet } from "./lib/images";
 import AdminPanel from "./components/AdminPanel";
 import {
   ADMIN_BASE_PATH,
@@ -154,14 +156,26 @@ function Header() {
   );
 }
 
-const HERO_IMAGE =
-  "https://images.pexels.com/videos/7722221/adult-aquarium-audience-band-7722221.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1080&w=1920";
+const HERO_IMAGE_BASE =
+  "https://images.pexels.com/videos/7722221/adult-aquarium-audience-band-7722221.jpeg?auto=compress&cs=tinysrgb&fit=crop";
+const heroImage = (width: number) => `${HERO_IMAGE_BASE}&h=${Math.round((width * 9) / 16)}&w=${width}`;
+const HERO_IMAGE = heroImage(1920);
+const HERO_IMAGE_SRC_SET = [640, 960, 1200, 1920].map((width) => `${heroImage(width)} ${width}w`).join(", ");
 
 function Hero({ reducedMotion }: { reducedMotion: boolean }) {
   return (
     <section className="hero" id="home" aria-labelledby="hero-title">
       <div className="hero-media" aria-hidden="true">
-        <img className="hero-poster" src={HERO_IMAGE} alt="" width={1920} height={1080} fetchPriority="high" />
+        <img
+          className="hero-poster"
+          src={HERO_IMAGE}
+          srcSet={HERO_IMAGE_SRC_SET}
+          sizes="100vw"
+          alt=""
+          width={1920}
+          height={1080}
+          fetchPriority="high"
+        />
         {!reducedMotion && (
           <video
             className="hero-video"
@@ -213,6 +227,9 @@ function EventsSection({
   pastEvents,
   carouselEvents,
   activeCategory,
+  loading,
+  error,
+  onRetry,
   onClear,
   onOpenEvent,
   reducedMotion,
@@ -221,6 +238,9 @@ function EventsSection({
   pastEvents: StorefrontEvent[];
   carouselEvents: StorefrontEvent[];
   activeCategory: EventCategory | "All";
+  loading: boolean;
+  error: string;
+  onRetry: () => void;
   onClear: () => void;
   onOpenEvent: (event: TickShowEvent) => void;
   reducedMotion: boolean;
@@ -247,12 +267,18 @@ function EventsSection({
             )}
           </div>
         </div>
-        {events.length > 0 ? (
+        {loading ? (
+          <EventsSkeleton />
+        ) : error ? (
+          <PublicErrorState message={error} onRetry={onRetry} />
+        ) : events.length > 0 ? (
           <div className="page-event-grid upcoming-event-grid">
             {events.map((event) => (
               <article className={`page-event-card${event.isCancelled ? " is-cancelled" : ""}`} key={event.id}>
                 <img
-                  src={event.image}
+                  src={optimizedImageUrl(event.image, 800)}
+                  srcSet={responsiveImageSrcSet(event.image)}
+                  sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw"
                   alt={event.imageAlt}
                   width={1200}
                   height={675}
@@ -1171,7 +1197,12 @@ function App() {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [route, setRoute] = useState<Route>(getRoute);
-  const { events: showcaseEvents } = useStorefrontEvents();
+  const {
+    events: showcaseEvents,
+    loading: eventsLoading,
+    error: eventsError,
+    reload: reloadEvents,
+  } = useStorefrontEvents();
   const { user, loading: authLoading } = useAuth();
   const { announcement } = usePublicPlatformSettings();
   const announcementText = announcement.trim();
@@ -1360,6 +1391,9 @@ function App() {
             pastEvents={pastEvents}
             carouselEvents={carouselEvents}
             activeCategory={activeCategory}
+            loading={eventsLoading}
+            error={eventsError}
+            onRetry={reloadEvents}
             onClear={clearFilters}
             onOpenEvent={openEvent}
             reducedMotion={reducedMotion}
@@ -1372,19 +1406,39 @@ function App() {
   } else if (route.name === "event") {
     pageContent = activeEvent ? (
       <EventPage event={activeEvent} isPast={isPastEvent} />
+    ) : eventsLoading ? (
+      <div className="footer-page"><div className="page-wrap"><EventsSkeleton /></div></div>
+    ) : eventsError ? (
+      <div className="footer-page"><div className="page-wrap"><PublicErrorState message={eventsError} onRetry={reloadEvents} /></div></div>
     ) : (
-      <FooterPage page="events" events={liveEvents} onOpenEvent={openEvent} />
+      <FooterPage
+        page="events"
+        events={liveEvents}
+        loading={eventsLoading}
+        error={eventsError}
+        onRetry={reloadEvents}
+        onOpenEvent={openEvent}
+      />
     );
   } else if (route.name === "checkout") {
     pageContent = checkoutEvent ? (
       authLoading ? (
-        <div className="account-empty">Checking your account…</div>
+        <LoadingState label="Checking your account…" />
       ) : user ? (
         <CheckoutPage event={checkoutEvent} isPast={checkoutEvent.showcaseGroup === "past"} />
       ) : (
         <AccountRequiredPage next={`checkout/${checkoutEvent.id}`} />
       )
-    ) : <FooterPage page="events" events={liveEvents} onOpenEvent={openEvent} />;
+    ) : (
+      <FooterPage
+        page="events"
+        events={liveEvents}
+        loading={eventsLoading}
+        error={eventsError}
+        onRetry={reloadEvents}
+        onOpenEvent={openEvent}
+      />
+    );
   } else if (route.name === "order") {
     pageContent = <OrderPage reference={route.reference} />;
   } else {
@@ -1393,6 +1447,9 @@ function App() {
         key={route.page}
         page={route.page}
         events={liveEvents}
+        loading={eventsLoading}
+        error={eventsError}
+        onRetry={reloadEvents}
         onOpenEvent={openEvent}
       />
     );
