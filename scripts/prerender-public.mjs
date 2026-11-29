@@ -8,8 +8,7 @@ const DIST = path.resolve(__dirname, "..", "dist");
 const rawSiteUrl = (process.env.VITE_SITE_URL ?? process.env.SITE_URL ?? "https://tickshow-three.vercel.app").trim();
 const ORIGIN = new URL(rawSiteUrl).origin;
 
-const HERO_IMAGE =
-  "https://images.pexels.com/videos/7722221/adult-aquarium-audience-band-7722221.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200";
+const OG_IMAGE = "/og-image.jpg";
 
 const NAV = [
   ["/", "Home"],
@@ -301,7 +300,7 @@ function renderEvent(event) {
   };
 }
 
-function makeHtml(base, { pathname, title, description, body, schema, image = HERO_IMAGE, noindex = false }) {
+function makeHtml(base, { pathname, title, description, body, schema, image = OG_IMAGE, noindex = false }) {
   const canonical = new URL(pathname, ORIGIN).toString();
   const ogImage = new URL(image, ORIGIN).toString();
   const head = [
@@ -359,7 +358,9 @@ function writeRoute(routePath, html) {
 }
 
 export async function prerenderPublic() {
-  const base = readFileSync(path.resolve(DIST, "index.html"), "utf8");
+  const base = readFileSync(path.resolve(DIST, "index.html"), "utf8")
+    .replaceAll('href="./favicon', 'href="/favicon')
+    .replaceAll('href="./site.webmanifest"', 'href="/site.webmanifest"');
   const events = await fetchEvents();
 
   for (const page of PAGES) {
@@ -390,7 +391,7 @@ export async function prerenderPublic() {
         description,
         body: rendered.body,
         schema: rendered.schema,
-        image: event.image_url || HERO_IMAGE,
+        image: event.image_url || OG_IMAGE,
       }),
     );
     eventRoutes.push({ pathname, title, description, updatedAt: event.updated_at });
