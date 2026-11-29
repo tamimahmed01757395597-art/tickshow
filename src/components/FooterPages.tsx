@@ -146,13 +146,13 @@ const INFO_PAGES: Record<
       {
         heading: "Cookies and storage",
         paragraphs: [
-          "Supabase authentication stores the session needed to keep you signed in. A local storage flag remembers that you dismissed the cookie notice. Orders and confirmations are stored in the database, not in browser storage.",
+          "TickShow uses Supabase authentication, which keeps a sign-in session in your browser so you can remain logged in. A localStorage preference remembers that you dismissed the cookie notice. Orders and confirmations are stored in the TickShow database, not in browser storage. Optional Plausible analytics can be enabled by the site operator; it counts page views without advertising cookies.",
         ],
       },
       {
         heading: "Optional analytics",
         paragraphs: [
-          "Analytics are off unless the site operator configures a measurement domain. When enabled, anonymous page-view counts are sent to Plausible without advertising cookies.",
+          "Optional anonymous page-view analytics may be enabled by the site operator. When enabled, Plausible counts page views without advertising cookies.",
         ],
       },
       {

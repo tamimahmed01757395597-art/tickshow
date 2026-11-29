@@ -11,7 +11,7 @@ function wasDismissed() {
   }
 }
 
-/** Explains the essential cookies this site actually uses. */
+/** Explains the essential browser storage this site actually uses. */
 export default function CookieBanner() {
   const [visible, setVisible] = useState(() => !wasDismissed());
 
@@ -32,12 +32,14 @@ export default function CookieBanner() {
   };
 
   return (
-    <aside className="cookie-banner" aria-label="Cookie notice">
+    <aside className="cookie-banner" aria-label="Cookie & storage notice">
       <div>
-        <strong>Only what this site needs</strong>
+        <strong>Only essential storage</strong>
         <p>
-          TickShow uses essential cookies to keep you signed in and a local preference to remember
-          this notice. Optional analytics only run if the site operator enables them.
+          TickShow uses only essential browser storage. Supabase keeps your sign-in session so you
+          can stay logged in, and one small preference remembers that you dismissed this notice. We
+          do not use advertising or tracking cookies. Optional anonymous page-view analytics may be
+          enabled by the site operator; when enabled, Plausible does not use cookies.
         </p>
       </div>
       <div className="cookie-actions">

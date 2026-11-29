@@ -161,8 +161,16 @@ const PAGES = [
     h1: "Privacy policy",
     intro: "What TickShow stores and why.",
     sections: [
-      ["Cookies and storage", "Sign-in uses essential cookies. A local storage flag remembers the cookie notice.", "/faqs"],
-      ["Optional analytics", "Analytics are off unless the site operator configures a measurement domain.", "/faqs"],
+      [
+        "Cookies and storage",
+        "TickShow uses Supabase authentication, which keeps a sign-in session in your browser so you can remain logged in. A localStorage preference remembers that you dismissed the cookie notice.",
+        "/faqs",
+      ],
+      [
+        "Optional analytics",
+        "Optional anonymous page-view analytics may be enabled by the site operator. When enabled, Plausible counts page views without advertising cookies.",
+        "/faqs",
+      ],
       ["Contact", "Questions about your data? Use the contact page or email {{SUPPORT_EMAIL}}.", "/contact"],
     ],
   },
