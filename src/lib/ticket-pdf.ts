@@ -1,4 +1,8 @@
-import { normalizeTicketDesign } from "./ticket-design.ts";
+import {
+  TICKET_LOGO_PANEL,
+  getTicketLogoPlacement,
+  normalizeTicketDesign,
+} from "./ticket-design.ts";
 
 export type TicketPdfBooking = {
   booking_reference: string;
@@ -152,12 +156,12 @@ export async function addTicketPages(
     pdf.rect(4, 4, pageWidth - 8, pageHeight - 8, "S");
 
     if (assets?.logo) {
-      const logo = fitImage(assets.logo, 22, 14);
+      const logo = getTicketLogoPlacement(assets.logo, design);
       pdf.addImage(
         assets.logo.data,
         assets.logo.format,
-        8 + logo.x,
-        9 + logo.y,
+        TICKET_LOGO_PANEL.x + logo.x,
+        TICKET_LOGO_PANEL.y + logo.y,
         logo.width,
         logo.height,
       );

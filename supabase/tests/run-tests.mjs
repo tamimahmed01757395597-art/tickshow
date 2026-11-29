@@ -1081,6 +1081,22 @@ async function testStorefrontShowcase() {
         ('showcase-alpha', 'Test Event Alpha', 'Concerts & Music', 'Test date', CURRENT_DATE, 500, 'upcoming', true),
         ('showcase-hidden', 'Test Event Hidden', 'Sports', 'Test date', CURRENT_DATE, 400, 'upcoming', true)`,
     );
+
+    const defaults = await q("SELECT public.default_ticket_design() AS design");
+    const defaultDesign = defaults.rows[0]?.design ?? {};
+    ok(
+      "ticket design defaults include logo fit controls",
+      defaultDesign.logoFit === "contain" &&
+        Number(defaultDesign.logoScale) === 1 &&
+        Number(defaultDesign.logoOffsetX) === 0 &&
+        Number(defaultDesign.logoOffsetY) === 0,
+      JSON.stringify(defaultDesign),
+    );
+
+    const backfilled = await q(
+      "SELECT ticket_design ? 'logoFit' AS has_fit FROM public.storefront_events WHERE slug = 'showcase-alpha'",
+    );
+    ok("showcase designs receive logo fit defaults", backfilled.rows[0]?.has_fit === true);
   });
 
   await asAnon(async () => {

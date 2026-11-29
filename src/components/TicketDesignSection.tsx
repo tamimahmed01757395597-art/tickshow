@@ -5,6 +5,8 @@ import type { ShowcaseRecord } from "../lib/admin";
 import { requireSupabase } from "../lib/supabase";
 import {
   DEFAULT_TICKET_DESIGN,
+  TICKET_LOGO_PANEL,
+  getTicketLogoPlacement,
   normalizeTicketDesign,
   ticketDesignToJson,
   type TicketDesign,
@@ -40,12 +42,23 @@ function TicketPreview({
   qrUrl: string;
   large?: boolean;
 }) {
+  const [logoSize, setLogoSize] = useState<{ width: number; height: number }>({
+    width: TICKET_LOGO_PANEL.width,
+    height: TICKET_LOGO_PANEL.height,
+  });
   const style = {
     "--ticket-background": design.backgroundColor,
     "--ticket-primary": design.primaryColor,
     "--ticket-secondary": design.secondaryColor,
     "--ticket-align": design.textAlign,
     backgroundImage: backgroundUrl ? `url("${backgroundUrl}")` : undefined,
+  } as CSSProperties;
+  const logoPlacement = getTicketLogoPlacement(logoSize, design);
+  const logoStyle = {
+    left: `${(logoPlacement.x / TICKET_LOGO_PANEL.width) * 100}%`,
+    top: `${(logoPlacement.y / TICKET_LOGO_PANEL.height) * 100}%`,
+    width: `${(logoPlacement.width / TICKET_LOGO_PANEL.width) * 100}%`,
+    height: `${(logoPlacement.height / TICKET_LOGO_PANEL.height) * 100}%`,
   } as CSSProperties;
   const title = design.title.trim() || event.title;
   const facts = [
@@ -65,7 +78,21 @@ function TicketPreview({
     >
       <header className="ticket-preview-header">
         <div className="ticket-preview-brand">
-          {logoUrl && <img src={logoUrl} alt="Event logo" />}
+          <div className="ticket-preview-logo-frame">
+            {logoUrl && (
+              <img
+                src={logoUrl}
+                alt="Event logo"
+                style={logoStyle}
+                onLoad={(event) =>
+                  setLogoSize({
+                    width: event.currentTarget.naturalWidth || TICKET_LOGO_PANEL.width,
+                    height: event.currentTarget.naturalHeight || TICKET_LOGO_PANEL.height,
+                  })
+                }
+              />
+            )}
+          </div>
           <strong>TICKSHOW</strong>
         </div>
         <h3 style={{ fontSize: `${design.fontSize}px` }}>{title}</h3>
@@ -207,6 +234,18 @@ export default function TicketDesignSection() {
     setNotice("");
   };
 
+  const resetLogoPlacement = () => {
+    setDesign((current) => ({
+      ...current,
+      logoFit: "contain",
+      logoScale: 1,
+      logoOffsetX: 0,
+      logoOffsetY: 0,
+    }));
+    setError("");
+    setNotice("");
+  };
+
   const saveDesign = async (
     nextDesign: TicketDesign,
     clearLegacy = clearLegacyBackground,
@@ -343,6 +382,66 @@ export default function TicketDesignSection() {
                 Remove logo
               </button>
             )}
+            <div className="ticket-design-logo-controls">
+              <p className="ticket-design-hint">
+                Logos are automatically fitted into the 22 × 14 mm art panel at the top-left of the
+                ticket. Adjust these only if your artwork needs a different crop.
+              </p>
+              <div className="ticket-design-split">
+                <label>
+                  <span>Logo fit</span>
+                  <select
+                    value={design.logoFit}
+                    onChange={(event) => setField("logoFit", event.target.value as TicketDesign["logoFit"])}
+                  >
+                    <option value="contain">Fit inside</option>
+                    <option value="cover">Fill panel</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Logo size · {design.logoScale.toFixed(1)}×</span>
+                  <input
+                    type="range"
+                    min="0.5"
+                    max="2"
+                    step="0.05"
+                    value={design.logoScale}
+                    onChange={(event) => setField("logoScale", Number(event.target.value))}
+                  />
+                </label>
+              </div>
+              <div className="ticket-design-split">
+                <label>
+                  <span>Shift sideways · {design.logoOffsetX} mm</span>
+                  <input
+                    type="range"
+                    min="-8"
+                    max="12"
+                    step="0.5"
+                    value={design.logoOffsetX}
+                    onChange={(event) => setField("logoOffsetX", Number(event.target.value))}
+                  />
+                </label>
+                <label>
+                  <span>Shift vertically · {design.logoOffsetY} mm</span>
+                  <input
+                    type="range"
+                    min="-6"
+                    max="8"
+                    step="0.5"
+                    value={design.logoOffsetY}
+                    onChange={(event) => setField("logoOffsetY", Number(event.target.value))}
+                  />
+                </label>
+              </div>
+              <button
+                className="admin-button admin-button-quiet"
+                type="button"
+                onClick={resetLogoPlacement}
+              >
+                Reset logo placement
+              </button>
+            </div>
             <label className="ticket-design-field">
               <span>Background image <small>JPEG or PNG, up to 10 MB</small></span>
               <input

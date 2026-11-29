@@ -1,10 +1,16 @@
 import type { Json } from "../types/database";
 
+export type LogoFit = "contain" | "cover";
+
 export type TicketDesign = {
   backgroundColor: string;
   primaryColor: string;
   secondaryColor: string;
   logoPath: string | null;
+  logoFit: LogoFit;
+  logoScale: number;
+  logoOffsetX: number;
+  logoOffsetY: number;
   backgroundImagePath: string | null;
   title: string;
   subtitle: string;
@@ -25,6 +31,10 @@ export const DEFAULT_TICKET_DESIGN: TicketDesign = {
   primaryColor: "#f2c744",
   secondaryColor: "#111111",
   logoPath: null,
+  logoFit: "contain",
+  logoScale: 1,
+  logoOffsetX: 0,
+  logoOffsetY: 0,
   backgroundImagePath: null,
   title: "",
   subtitle: "ADMIT ONE",
@@ -47,6 +57,10 @@ export function ticketDesignToJson(design: TicketDesign): Json {
     primaryColor: design.primaryColor,
     secondaryColor: design.secondaryColor,
     logoPath: design.logoPath,
+    logoFit: design.logoFit,
+    logoScale: design.logoScale,
+    logoOffsetX: design.logoOffsetX,
+    logoOffsetY: design.logoOffsetY,
     backgroundImagePath: design.backgroundImagePath,
     title: design.title,
     subtitle: design.subtitle,
@@ -119,6 +133,10 @@ export function normalizeTicketDesign(value: unknown): TicketDesign {
     primaryColor: color("primaryColor", defaults.primaryColor),
     secondaryColor: color("secondaryColor", defaults.secondaryColor),
     logoPath: path("logoPath"),
+    logoFit: choice("logoFit", ["contain", "cover"], defaults.logoFit),
+    logoScale: number("logoScale", defaults.logoScale, 0.5, 2),
+    logoOffsetX: number("logoOffsetX", defaults.logoOffsetX, -8, 12),
+    logoOffsetY: number("logoOffsetY", defaults.logoOffsetY, -6, 8),
     backgroundImagePath: path("backgroundImagePath"),
     title: text("title", defaults.title, 120),
     subtitle: text("subtitle", defaults.subtitle, 160),
@@ -132,5 +150,46 @@ export function normalizeTicketDesign(value: unknown): TicketDesign {
     qrPosition: choice("qrPosition", ["left", "center", "right"], defaults.qrPosition),
     qrSize: number("qrSize", defaults.qrSize, 22, 40),
     footerText: text("footerText", defaults.footerText, 240),
+  };
+}
+
+/** The A6 logo/art panel used by both the designer preview and the PDF. */
+export const TICKET_LOGO_PANEL = Object.freeze({
+  x: 8,
+  y: 9,
+  width: 22,
+  height: 14,
+});
+
+export type TicketLogoPlacement = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/**
+ * Computes where the logo is drawn inside its panel, in millimetres.
+ * Offsets are relative to the auto-fitted centre so the same values work for
+ * any uploaded aspect ratio.
+ */
+export function getTicketLogoPlacement(
+  image: { width: number; height: number },
+  design: TicketDesign,
+): TicketLogoPlacement {
+  const panel = TICKET_LOGO_PANEL;
+  const imageWidth = Math.max(1, image.width);
+  const imageHeight = Math.max(1, image.height);
+  const fitRatio =
+    design.logoFit === "cover"
+      ? Math.max(panel.width / imageWidth, panel.height / imageHeight)
+      : Math.min(panel.width / imageWidth, panel.height / imageHeight);
+  const width = imageWidth * fitRatio * design.logoScale;
+  const height = imageHeight * fitRatio * design.logoScale;
+  return {
+    x: (panel.width - width) / 2 + design.logoOffsetX,
+    y: (panel.height - height) / 2 + design.logoOffsetY,
+    width,
+    height,
   };
 }
