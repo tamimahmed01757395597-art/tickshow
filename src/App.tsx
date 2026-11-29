@@ -1081,13 +1081,7 @@ function getPathRoute(): Route | null {
   return pathname === "/" ? { name: "home" } : null;
 }
 
-function getRoute(): Route {
-  const pathRoute = getPathRoute();
-  if (pathRoute && (pathRoute.name !== "home" || !window.location.hash.startsWith("#/"))) {
-    return pathRoute;
-  }
-  const hash = window.location.hash;
-  if (!hash.startsWith("#/")) return { name: "home" };
+function getHashRoute(hash: string): Route {
   const value = hash.slice(2).toLowerCase();
   const [path, queryString] = value.split("?");
   const params = new URLSearchParams(queryString ?? "");
@@ -1149,6 +1143,12 @@ function getRoute(): Route {
   return { name: "error", code: "404" };
 }
 
+function getRoute(): Route {
+  const hash = window.location.hash;
+  if (hash.startsWith("#/")) return getHashRoute(hash);
+  return getPathRoute() ?? { name: "error", code: "404" };
+}
+
 function byDisplayOrder(a: StorefrontEvent, b: StorefrontEvent) {
   const groupRank = { ongoing: 0, upcoming: 1, past: 2 } as const;
   return (
@@ -1207,6 +1207,28 @@ function App() {
         ? "noindex,nofollow,noarchive"
         : "index,follow";
     }
+  }, [route]);
+
+  useEffect(() => {
+    const publicPath =
+      route.name === "home"
+        ? "/"
+        : route.name === "event"
+          ? `/event/${encodeURIComponent(route.id)}`
+          : route.name === "page"
+            ? `/${route.page}`
+            : null;
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!publicPath) {
+      canonical?.remove();
+      return;
+    }
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.appendChild(canonical);
+    }
+    canonical.href = new URL(publicPath, window.location.origin).toString();
   }, [route]);
 
   useEffect(() => {
