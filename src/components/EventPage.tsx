@@ -37,6 +37,20 @@ export default function EventPage({
               {isCancelled ? "Cancelled show" : isPast ? "Past event" : event.status}
             </p>
             <h1>{event.title}</h1>
+            <div className="event-page-header-actions">
+              {isCancelled || isPast ? (
+                <a className="button button-primary" href="/events">
+                  See upcoming events <Icon name="arrowRight" size={18} />
+                </a>
+              ) : (
+                <a className="button button-primary" href={`#/checkout/${event.id}`}>
+                  Get tickets <Icon name="arrowRight" size={18} />
+                </a>
+              )}
+              <a className="button button-ghost" href="/events">
+                Browse all events
+              </a>
+            </div>
             {isCancelled && (
               <div className="event-cancelled-banner" role="alert">
                 <strong>THIS SHOW IS CANCELLED</strong>

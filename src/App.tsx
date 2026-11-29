@@ -20,6 +20,7 @@ import FooterPage from "./components/FooterPages";
 import type { FooterPageKey } from "./components/FooterPages";
 import FooterReveal from "./components/FooterReveal";
 import { EventsSkeleton, LoadingState, PublicErrorState } from "./components/LoadingState";
+import MobileStickyCta from "./components/MobileStickyCta";
 import { optimizedImageUrl, responsiveImageSrcSet } from "./lib/images";
 import AdminPanel from "./components/AdminPanel";
 import {
@@ -1420,6 +1421,11 @@ function App() {
   const isPastEvent = activeEvent?.showcaseGroup === "past";
   const checkoutEvent =
     route.name === "checkout" ? showcaseEvents.find((event) => event.id === route.id) : undefined;
+  const canBuyTickets = Boolean(
+    route.name === "event" && activeEvent && !activeEvent.isCancelled && !isPastEvent,
+  );
+  const stickyCtaHref = canBuyTickets && activeEvent ? `#/checkout/${activeEvent.id}` : "/events";
+  const stickyCtaLabel = canBuyTickets ? "Get tickets" : "Explore events";
 
   let pageContent;
   if (route.name === "home") {
@@ -1505,6 +1511,7 @@ function App() {
         </div>
       )}
       <FooterReveal content={pageContent} footer={<Footer />} />
+      <MobileStickyCta href={stickyCtaHref} label={stickyCtaLabel} />
     </>
   );
 }

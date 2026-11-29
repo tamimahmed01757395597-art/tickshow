@@ -9,7 +9,7 @@ export type PaymentResultStatus = "confirmation" | "processing" | "failed" | "ca
 
 const COPY: Record<PaymentResultStatus, { kicker: string; title: string; intro: string }> = {
   confirmation: {
-    kicker: "Payment confirmation",
+    kicker: "Thank you",
     title: "Your order is confirmed",
     intro: "We are waiting for Stripe to finish confirming this payment.",
   },
@@ -120,7 +120,11 @@ export default function PaymentResultPage({
           <div className="auth-card payment-card">
             <p className="auth-card-kicker">{copy.kicker}</p>
             <h1 id="payment-title">
-              {loading ? "Checking your payment…" : paid ? "Your tickets are confirmed" : copy.title}
+              {loading
+                ? "Checking your payment…"
+                : paid
+                  ? "Thank you — your tickets are confirmed"
+                  : copy.title}
             </h1>
 
             <p className="payment-mode-notice">
