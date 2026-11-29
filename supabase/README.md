@@ -192,7 +192,7 @@ Security helpers use `SECURITY DEFINER` with a pinned `search_path`.
 
 The admin event editor uploads cover images to `event-images/{event_id}/{filename}`. The bucket accepts JPEG, PNG, WebP and AVIF files up to 10 MiB.
 
-Uploaded logos are auto-fitted into a 22 × 14 mm art panel, and background images fill the 105 × 148 mm A6 page by default. Fit mode, zoom, and millimetre offsets are saved per event in `ticket_design` JSON and used by both the admin preview and the emailed PDF.
+Uploaded logos are auto-fitted into a 22 × 14 mm art panel, and background images fill the 105 × 148 mm A6 page by default. Backgrounds can be switched to **Custom size & position** and placed anywhere with presets (Top banner, Bottom banner, Centered art) or exact width/height/X/Y values in millimetres. All fit, zoom, and placement settings are saved per event in `ticket_design` JSON and used by both the admin preview and the emailed PDF.
 
 `ticket-design-assets` is private and its storage policies permit only admins to read, upload, update or delete files under an existing showcase-event UUID. Bucket creation uses `ON CONFLICT DO NOTHING`, so existing settings are not overwritten. Migration 0012 does not run `ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY`: Supabase enables that RLS by default and blocks `ALTER TABLE` on storage-owned tables for project roles. Only the RLS policies are created by the migration. Apply migrations 0001–0035 in order. Before applying 0027, use the Supabase Storage Dashboard to remove organizer logo objects and delete the now-empty `organizer-logos` bucket; the migration checks that the managed bucket is already gone.
 

@@ -1,6 +1,16 @@
 import type { Json } from "../types/database";
 
+/** A6 page and logo/art panel geometry shared by the preview and PDF. */
+export const TICKET_PAGE = Object.freeze({ width: 105, height: 148 });
+export const TICKET_LOGO_PANEL = Object.freeze({
+  x: 8,
+  y: 9,
+  width: 22,
+  height: 14,
+});
+
 export type LogoFit = "contain" | "cover";
+export type BackgroundMode = "fit" | "custom";
 
 export type TicketDesign = {
   backgroundColor: string;
@@ -15,6 +25,11 @@ export type TicketDesign = {
   backgroundScale: number;
   backgroundOffsetX: number;
   backgroundOffsetY: number;
+  backgroundMode: BackgroundMode;
+  backgroundWidth: number;
+  backgroundHeight: number;
+  backgroundX: number;
+  backgroundY: number;
   backgroundImagePath: string | null;
   title: string;
   subtitle: string;
@@ -43,6 +58,11 @@ export const DEFAULT_TICKET_DESIGN: TicketDesign = {
   backgroundScale: 1,
   backgroundOffsetX: 0,
   backgroundOffsetY: 0,
+  backgroundMode: "fit",
+  backgroundWidth: TICKET_PAGE.width,
+  backgroundHeight: TICKET_PAGE.height,
+  backgroundX: 0,
+  backgroundY: 0,
   backgroundImagePath: null,
   title: "",
   subtitle: "ADMIT ONE",
@@ -73,6 +93,11 @@ export function ticketDesignToJson(design: TicketDesign): Json {
     backgroundScale: design.backgroundScale,
     backgroundOffsetX: design.backgroundOffsetX,
     backgroundOffsetY: design.backgroundOffsetY,
+    backgroundMode: design.backgroundMode,
+    backgroundWidth: design.backgroundWidth,
+    backgroundHeight: design.backgroundHeight,
+    backgroundX: design.backgroundX,
+    backgroundY: design.backgroundY,
     backgroundImagePath: design.backgroundImagePath,
     title: design.title,
     subtitle: design.subtitle,
@@ -153,6 +178,11 @@ export function normalizeTicketDesign(value: unknown): TicketDesign {
     backgroundScale: number("backgroundScale", defaults.backgroundScale, 0.5, 2),
     backgroundOffsetX: number("backgroundOffsetX", defaults.backgroundOffsetX, -20, 20),
     backgroundOffsetY: number("backgroundOffsetY", defaults.backgroundOffsetY, -30, 30),
+    backgroundMode: choice("backgroundMode", ["fit", "custom"], defaults.backgroundMode),
+    backgroundWidth: number("backgroundWidth", defaults.backgroundWidth, 5, 300),
+    backgroundHeight: number("backgroundHeight", defaults.backgroundHeight, 5, 400),
+    backgroundX: number("backgroundX", defaults.backgroundX, -210, 210),
+    backgroundY: number("backgroundY", defaults.backgroundY, -296, 296),
     backgroundImagePath: path("backgroundImagePath"),
     title: text("title", defaults.title, 120),
     subtitle: text("subtitle", defaults.subtitle, 160),
@@ -168,15 +198,6 @@ export function normalizeTicketDesign(value: unknown): TicketDesign {
     footerText: text("footerText", defaults.footerText, 240),
   };
 }
-
-/** A6 page and logo/art panel geometry shared by the preview and PDF. */
-export const TICKET_PAGE = Object.freeze({ width: 105, height: 148 });
-export const TICKET_LOGO_PANEL = Object.freeze({
-  x: 8,
-  y: 9,
-  width: 22,
-  height: 14,
-});
 
 export type TicketImagePlacement = {
   x: number;
@@ -234,6 +255,14 @@ export function getTicketBackgroundPlacement(
   image: { width: number; height: number },
   design: TicketDesign,
 ): TicketImagePlacement {
+  if (design.backgroundMode === "custom") {
+    return {
+      x: design.backgroundX,
+      y: design.backgroundY,
+      width: Math.max(1, design.backgroundWidth),
+      height: Math.max(1, design.backgroundHeight),
+    };
+  }
   return getTicketImagePlacement(
     image,
     TICKET_PAGE,

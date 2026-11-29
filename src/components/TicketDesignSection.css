@@ -143,6 +143,40 @@
   accent-color: var(--accent);
 }
 
+.ticket-design-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.ticket-design-presets button {
+  padding: 6px 9px;
+  border: 1px solid var(--admin-stroke);
+  border-radius: 6px;
+  background: #171a15;
+  color: #e6e9e0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+}
+
+.ticket-design-presets button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ticket-design-number-inputs input {
+  width: 100%;
+  height: 38px;
+  padding: 6px 8px;
+  border: 1px solid var(--admin-stroke);
+  border-radius: 7px;
+  background: #0c0e0b;
+  color: #e6e9e0;
+  font: inherit;
+}
+
 .ticket-design-toggles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

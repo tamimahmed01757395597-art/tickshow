@@ -1100,15 +1100,27 @@ async function testStorefrontShowcase() {
         Number(defaultDesign.backgroundOffsetY) === 0,
       JSON.stringify(defaultDesign),
     );
+    ok(
+      "ticket design defaults include custom background placement",
+      defaultDesign.backgroundMode === "fit" &&
+        Number(defaultDesign.backgroundWidth) === 105 &&
+        Number(defaultDesign.backgroundHeight) === 148 &&
+        Number(defaultDesign.backgroundX) === 0 &&
+        Number(defaultDesign.backgroundY) === 0,
+      JSON.stringify(defaultDesign),
+    );
 
     const backfilled = await q(
       `SELECT ticket_design ? 'logoFit' AS has_logo_fit,
-              ticket_design ? 'backgroundFit' AS has_background_fit
+              ticket_design ? 'backgroundFit' AS has_background_fit,
+              ticket_design ? 'backgroundMode' AS has_background_mode
          FROM public.storefront_events WHERE slug = 'showcase-alpha'`,
     );
     ok(
-      "showcase designs receive image fit defaults",
-      backfilled.rows[0]?.has_logo_fit === true && backfilled.rows[0]?.has_background_fit === true,
+      "showcase designs receive image placement defaults",
+      backfilled.rows[0]?.has_logo_fit === true &&
+        backfilled.rows[0]?.has_background_fit === true &&
+        backfilled.rows[0]?.has_background_mode === true,
     );
   });
 

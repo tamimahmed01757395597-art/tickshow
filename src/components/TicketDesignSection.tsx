@@ -269,6 +269,29 @@ export default function TicketDesignSection() {
     setNotice("");
   };
 
+  const setNumberField = (
+    key: "backgroundWidth" | "backgroundHeight" | "backgroundX" | "backgroundY",
+    raw: string,
+    min: number,
+    max: number,
+  ) => {
+    const parsed = Number(raw);
+    const value = Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : min;
+    setField(key, value);
+  };
+
+  const applyBackgroundPreset = (preset: "full" | "top" | "bottom" | "center") => {
+    const placements = {
+      full: { backgroundWidth: 105, backgroundHeight: 148, backgroundX: 0, backgroundY: 0 },
+      top: { backgroundWidth: 105, backgroundHeight: 45, backgroundX: 0, backgroundY: 0 },
+      bottom: { backgroundWidth: 105, backgroundHeight: 35, backgroundX: 0, backgroundY: 113 },
+      center: { backgroundWidth: 70, backgroundHeight: 70, backgroundX: 17.5, backgroundY: 39 },
+    } as const;
+    setDesign((current) => ({ ...current, backgroundMode: "custom", ...placements[preset] }));
+    setError("");
+    setNotice("");
+  };
+
   const resetLogoPlacement = () => {
     setDesign((current) => ({
       ...current,
@@ -288,6 +311,11 @@ export default function TicketDesignSection() {
       backgroundScale: 1,
       backgroundOffsetX: 0,
       backgroundOffsetY: 0,
+      backgroundMode: "fit",
+      backgroundWidth: 105,
+      backgroundHeight: 148,
+      backgroundX: 0,
+      backgroundY: 0,
     }));
     setError("");
     setNotice("");
@@ -512,58 +540,131 @@ export default function TicketDesignSection() {
             )}
             <div className="ticket-design-logo-controls">
               <p className="ticket-design-hint">
-                Backgrounds fill the full A6 ticket automatically. Adjust these only if your artwork
-                needs a different crop or position.
+                Auto-fit fills the whole ticket. Choose Custom to place the image anywhere at any
+                size — use a preset or set exact millimetre values.
               </p>
-              <div className="ticket-design-split">
-                <label>
-                  <span>Background fit</span>
-                  <select
-                    value={design.backgroundFit}
-                    onChange={(event) =>
-                      setField("backgroundFit", event.target.value as TicketDesign["backgroundFit"])
-                    }
-                  >
-                    <option value="cover">Fill ticket</option>
-                    <option value="contain">Fit inside</option>
-                  </select>
-                </label>
-                <label>
-                  <span>Background size · {design.backgroundScale.toFixed(1)}×</span>
-                  <input
-                    type="range"
-                    min="0.5"
-                    max="2"
-                    step="0.05"
-                    value={design.backgroundScale}
-                    onChange={(event) => setField("backgroundScale", Number(event.target.value))}
-                  />
-                </label>
-              </div>
-              <div className="ticket-design-split">
-                <label>
-                  <span>Shift sideways · {design.backgroundOffsetX} mm</span>
-                  <input
-                    type="range"
-                    min="-20"
-                    max="20"
-                    step="0.5"
-                    value={design.backgroundOffsetX}
-                    onChange={(event) => setField("backgroundOffsetX", Number(event.target.value))}
-                  />
-                </label>
-                <label>
-                  <span>Shift vertically · {design.backgroundOffsetY} mm</span>
-                  <input
-                    type="range"
-                    min="-30"
-                    max="30"
-                    step="0.5"
-                    value={design.backgroundOffsetY}
-                    onChange={(event) => setField("backgroundOffsetY", Number(event.target.value))}
-                  />
-                </label>
-              </div>
+              <label className="ticket-design-field">
+                <span>Background placement</span>
+                <select
+                  value={design.backgroundMode}
+                  onChange={(event) =>
+                    setField("backgroundMode", event.target.value as TicketDesign["backgroundMode"])
+                  }
+                >
+                  <option value="fit">Auto-fit full ticket</option>
+                  <option value="custom">Custom size &amp; position</option>
+                </select>
+              </label>
+              {design.backgroundMode === "fit" ? (
+                <>
+                  <div className="ticket-design-split">
+                    <label>
+                      <span>Background fit</span>
+                      <select
+                        value={design.backgroundFit}
+                        onChange={(event) =>
+                          setField("backgroundFit", event.target.value as TicketDesign["backgroundFit"])
+                        }
+                      >
+                        <option value="cover">Fill ticket</option>
+                        <option value="contain">Fit inside</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Background size · {design.backgroundScale.toFixed(1)}×</span>
+                      <input
+                        type="range"
+                        min="0.5"
+                        max="2"
+                        step="0.05"
+                        value={design.backgroundScale}
+                        onChange={(event) => setField("backgroundScale", Number(event.target.value))}
+                      />
+                    </label>
+                  </div>
+                  <div className="ticket-design-split">
+                    <label>
+                      <span>Shift sideways · {design.backgroundOffsetX} mm</span>
+                      <input
+                        type="range"
+                        min="-20"
+                        max="20"
+                        step="0.5"
+                        value={design.backgroundOffsetX}
+                        onChange={(event) => setField("backgroundOffsetX", Number(event.target.value))}
+                      />
+                    </label>
+                    <label>
+                      <span>Shift vertically · {design.backgroundOffsetY} mm</span>
+                      <input
+                        type="range"
+                        min="-30"
+                        max="30"
+                        step="0.5"
+                        value={design.backgroundOffsetY}
+                        onChange={(event) => setField("backgroundOffsetY", Number(event.target.value))}
+                      />
+                    </label>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="ticket-design-presets">
+                    <button type="button" onClick={() => applyBackgroundPreset("full")}>Full ticket</button>
+                    <button type="button" onClick={() => applyBackgroundPreset("top")}>Top banner</button>
+                    <button type="button" onClick={() => applyBackgroundPreset("bottom")}>Bottom banner</button>
+                    <button type="button" onClick={() => applyBackgroundPreset("center")}>Centered art</button>
+                  </div>
+                  <div className="ticket-design-split ticket-design-number-inputs">
+                    <label>
+                      <span>Width · mm</span>
+                      <input
+                        type="number"
+                        min="5"
+                        max="300"
+                        step="1"
+                        value={design.backgroundWidth}
+                        onChange={(event) => setNumberField("backgroundWidth", event.target.value, 5, 300)}
+                      />
+                    </label>
+                    <label>
+                      <span>Height · mm</span>
+                      <input
+                        type="number"
+                        min="5"
+                        max="400"
+                        step="1"
+                        value={design.backgroundHeight}
+                        onChange={(event) => setNumberField("backgroundHeight", event.target.value, 5, 400)}
+                      />
+                    </label>
+                  </div>
+                  <div className="ticket-design-split ticket-design-number-inputs">
+                    <label>
+                      <span>Left · mm</span>
+                      <input
+                        type="number"
+                        min="-210"
+                        max="210"
+                        step="1"
+                        value={design.backgroundX}
+                        onChange={(event) => setNumberField("backgroundX", event.target.value, -210, 210)}
+                      />
+                    </label>
+                    <label>
+                      <span>Top · mm</span>
+                      <input
+                        type="number"
+                        min="-296"
+                        max="296"
+                        step="1"
+                        value={design.backgroundY}
+                        onChange={(event) => setNumberField("backgroundY", event.target.value, -296, 296)}
+                      />
+                    </label>
+                  </div>
+                </>
+              )}
               <button
                 className="admin-button admin-button-quiet"
                 type="button"
