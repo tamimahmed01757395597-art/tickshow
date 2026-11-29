@@ -445,7 +445,11 @@ function MessageForm({
     }
   };
   return (
-    <form className="footer-page-form" onSubmit={handleSubmit}>
+    <form
+      className="footer-page-form"
+      onSubmit={handleSubmit}
+      aria-describedby={error ? "message-error" : sent ? "message-sent" : undefined}
+    >
       <label htmlFor="page-email">Your email</label>
       <input
         id="page-email"
@@ -459,6 +463,8 @@ function MessageForm({
           setEmail(event.target.value);
           setSent(false);
         }}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? "message-error" : undefined}
       />
       <label htmlFor="page-message">Message</label>
       <textarea
@@ -472,13 +478,15 @@ function MessageForm({
           setMessage(event.target.value);
           setSent(false);
         }}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? "message-error" : undefined}
       />
       <button className="button button-primary" type="submit" disabled={sending}>
         {sending ? "Sending…" : "Send message"} {!sending && <Icon name="arrowRight" size={18} />}
       </button>
-      {error && <p className="footer-page-notice" role="alert">{error}</p>}
+      {error && <p className="footer-page-notice" id="message-error" role="alert">{error}</p>}
       {sent && (
-        <p className="footer-page-notice" role="status">
+        <p className="footer-page-notice" id="message-sent" role="status">
           Your message was received and saved in the TickShow support inbox.
         </p>
       )}

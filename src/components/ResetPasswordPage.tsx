@@ -75,7 +75,11 @@ export default function ResetPasswordPage() {
                 <a className="button button-primary auth-submit" href="#/account">Go to your account</a>
               </>
             ) : (
-              <form className="auth-form" onSubmit={submit}>
+              <form
+                className="auth-form"
+                onSubmit={submit}
+                aria-describedby={error ? "reset-password-error" : undefined}
+              >
                 <label htmlFor="new-password">New password</label>
                 <div className="auth-password-wrap">
                   <input
@@ -86,6 +90,8 @@ export default function ResetPasswordPage() {
                     minLength={8}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "reset-password-error" : undefined}
                     required
                   />
                   <button type="button" onClick={() => setShowPassword((value) => !value)}>
@@ -95,7 +101,7 @@ export default function ResetPasswordPage() {
                 <button className="button button-primary auth-submit" type="submit" disabled={busy}>
                   {busy ? "Saving…" : "Update password"} <Icon name="arrowRight" size={18} />
                 </button>
-                {error && <p className="auth-error" role="alert">{error}</p>}
+                {error && <p className="auth-error" id="reset-password-error" role="alert">{error}</p>}
               </form>
             )}
           </div>

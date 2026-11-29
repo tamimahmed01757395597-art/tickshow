@@ -108,7 +108,11 @@ export default function CheckoutPage({
               </div>
             </div>
           ) : (
-            <form className="checkout-layout" onSubmit={handleSubmit}>
+            <form
+              className="checkout-layout"
+              onSubmit={handleSubmit}
+              aria-describedby={submitError ? "checkout-error" : undefined}
+            >
               <div className="checkout-column">
                 <section className="checkout-block" aria-labelledby="checkout-tickets-title">
                   <div className="checkout-block-head">
@@ -164,6 +168,8 @@ export default function CheckoutPage({
                       type="text"
                       autoComplete="name"
                       maxLength={160}
+                      aria-invalid={Boolean(submitError)}
+                      aria-describedby={submitError ? "checkout-error" : undefined}
                       required
                     />
                     <label htmlFor="checkout-email">Email address</label>
@@ -186,6 +192,8 @@ export default function CheckoutPage({
                       placeholder="01XXXXXXXXX"
                       minLength={7}
                       maxLength={32}
+                      aria-invalid={Boolean(submitError)}
+                      aria-describedby={submitError ? "checkout-error" : undefined}
                       required
                     />
                   </div>
@@ -195,7 +203,7 @@ export default function CheckoutPage({
                   Stripe TEST MODE is enforced on the server. Prices are read from the database;
                   tickets are issued only after Stripe sends a signed, verified payment webhook.
                 </p>
-                {submitError && <p className="checkout-error" role="alert">{submitError}</p>}
+                {submitError && <p className="checkout-error" id="checkout-error" role="alert">{submitError}</p>}
               </div>
 
               <aside className="checkout-summary" aria-label="Order summary">

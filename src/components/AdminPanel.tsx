@@ -1499,7 +1499,11 @@ function StaffSection() {
             <p>The token is shown once. Only its hash is stored in the database.</p>
           </div>
         </div>
-        <form className="admin-invite-form" onSubmit={createInvite}>
+        <form
+          className="admin-invite-form"
+          onSubmit={createInvite}
+          aria-describedby={formError ? "admin-invite-error" : undefined}
+        >
           <label>
             <span>Email address</span>
             <input
@@ -1507,6 +1511,8 @@ function StaffSection() {
               value={inviteEmail}
               onChange={(event) => setInviteEmail(event.target.value)}
               placeholder="new-admin@example.com"
+              aria-invalid={Boolean(formError)}
+              aria-describedby={formError ? "admin-invite-error" : undefined}
               required
             />
           </label>
@@ -1522,7 +1528,7 @@ function StaffSection() {
             {busy ? "Creating…" : "Create invitation"}
           </button>
         </form>
-        {formError && <p className="admin-inline-error" role="alert">{formError}</p>}
+        {formError && <p className="admin-inline-error" id="admin-invite-error" role="alert">{formError}</p>}
         {rawToken && (
           <div className="admin-token-box" role="status">
             <strong>Copy this token now — it will not be shown again.</strong>

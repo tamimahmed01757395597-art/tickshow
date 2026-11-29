@@ -60,7 +60,11 @@ export default function AccountDeletionPage() {
                 </a>
               </>
             ) : (
-              <form className="auth-form" onSubmit={submit}>
+              <form
+                className="auth-form"
+                onSubmit={submit}
+                aria-describedby={error ? "delete-account-error" : undefined}
+              >
                 <label htmlFor="delete-confirm-password">Current password</label>
                 <div className="auth-password-wrap">
                   <input
@@ -69,6 +73,8 @@ export default function AccountDeletionPage() {
                     autoComplete="current-password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "delete-account-error" : undefined}
                     required
                   />
                   <button type="button" onClick={() => setShowPassword((value) => !value)}>
@@ -82,12 +88,14 @@ export default function AccountDeletionPage() {
                   value={phrase}
                   onChange={(event) => setPhrase(event.target.value)}
                   autoComplete="off"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "delete-account-error" : undefined}
                   required
                 />
                 <button className="button button-danger auth-submit" type="submit" disabled={busy}>
                   {busy ? "Deleting account…" : "Permanently delete account"}
                 </button>
-                {error && <p className="auth-error" role="alert">{error}</p>}
+                {error && <p className="auth-error" id="delete-account-error" role="alert">{error}</p>}
               </form>
             )}
           </div>

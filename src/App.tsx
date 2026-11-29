@@ -637,15 +637,35 @@ function AuthPage({ mode }: { mode: AuthMode }) {
                   ? "Log in to manage your bookings and tickets."
                   : "Create an account to book tickets and manage your bookings."}
             </p>
-            <form className="auth-form" onSubmit={handleSubmit}>
+            <form
+              className="auth-form"
+              onSubmit={handleSubmit}
+              aria-describedby={error ? "auth-error" : notice ? "auth-notice" : undefined}
+            >
               {!isLogin && (
                 <>
                   <label htmlFor="auth-name">Full name</label>
-                  <input id="auth-name" name="name" type="text" autoComplete="name" required />
+                  <input
+                    id="auth-name"
+                    name="name"
+                    type="text"
+                    autoComplete="name"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "auth-error" : undefined}
+                    required
+                  />
                 </>
               )}
               <label htmlFor="auth-email">Email address</label>
-              <input id="auth-email" name="email" type="email" autoComplete="email" required />
+              <input
+                id="auth-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "auth-error" : undefined}
+                required
+              />
               <label htmlFor="auth-password">Password</label>
               <div className="auth-password-wrap">
                 <input
@@ -654,6 +674,8 @@ function AuthPage({ mode }: { mode: AuthMode }) {
                   type={showPassword ? "text" : "password"}
                   autoComplete={isLogin ? "current-password" : "new-password"}
                   minLength={8}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "auth-error" : undefined}
                   required
                 />
                 <button type="button" onClick={() => setShowPassword((value) => !value)}>
@@ -663,7 +685,15 @@ function AuthPage({ mode }: { mode: AuthMode }) {
               {!isLogin && isStaff && (
                 <>
                   <label htmlFor="auth-invite">Admin invitation token</label>
-                  <input id="auth-invite" name="inviteToken" type="text" autoComplete="off" required />
+                  <input
+                    id="auth-invite"
+                    name="inviteToken"
+                    type="text"
+                    autoComplete="off"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "auth-error" : undefined}
+                    required
+                  />
                 </>
               )}
               <button className="button button-primary auth-submit" type="submit" disabled={busy}>
@@ -671,8 +701,8 @@ function AuthPage({ mode }: { mode: AuthMode }) {
                 {!busy && <Icon name="arrowRight" size={18} />}
               </button>
             </form>
-            {error && <p className="auth-error" role="alert">{error}</p>}
-            {notice && <p className="auth-notice" role="status">{notice}</p>}
+            {error && <p className="auth-error" id="auth-error" role="alert">{error}</p>}
+            {notice && <p className="auth-notice" id="auth-notice" role="status">{notice}</p>}
             {!configured && (
               <p className="auth-error" role="alert">
                 Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to your deployment.
@@ -868,7 +898,11 @@ function ForgotPasswordPage() {
             <p className="auth-card-kicker">Account recovery</p>
             <h1 id="reset-title">Reset your password</h1>
             <p className="auth-card-intro">We’ll email you a secure link to choose a new password.</p>
-            <form className="auth-form" onSubmit={submit}>
+            <form
+              className="auth-form"
+              onSubmit={submit}
+              aria-describedby={error ? "forgot-error" : notice ? "forgot-notice" : undefined}
+            >
               <label htmlFor="reset-email">Email address</label>
               <input
                 id="reset-email"
@@ -876,14 +910,16 @@ function ForgotPasswordPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "forgot-error" : undefined}
                 required
               />
               <button className="button button-primary auth-submit" type="submit" disabled={busy || !configured}>
                 {busy ? "Sending…" : "Send reset link"} <Icon name="arrowRight" size={18} />
               </button>
             </form>
-            {error && <p className="auth-error" role="alert">{error}</p>}
-            {notice && <p className="auth-notice" role="status">{notice}</p>}
+            {error && <p className="auth-error" id="forgot-error" role="alert">{error}</p>}
+            {notice && <p className="auth-notice" id="forgot-notice" role="status">{notice}</p>}
           </div>
         </section>
       </main>
@@ -990,7 +1026,7 @@ function AuthCallbackPage() {
             ) : checking ? (
               <p className="auth-card-intro">Verifying the secure link…</p>
             ) : error ? (
-              <p className="auth-error" role="alert">{error}</p>
+              <p className="auth-error" id="callback-error" role="alert">{error}</p>
             ) : isRecovery ? (
               hasSession ? (
                 notice ? (
@@ -999,7 +1035,11 @@ function AuthCallbackPage() {
                     <a className="button button-primary auth-submit" href={continueHref}>Continue</a>
                   </>
                 ) : (
-                  <form className="auth-form" onSubmit={changePassword}>
+                  <form
+                    className="auth-form"
+                    onSubmit={changePassword}
+                    aria-describedby={error ? "callback-error" : undefined}
+                  >
                     <label htmlFor="new-password">New password</label>
                     <div className="auth-password-wrap">
                       <input
@@ -1008,6 +1048,8 @@ function AuthCallbackPage() {
                         type={showPassword ? "text" : "password"}
                         autoComplete="new-password"
                         minLength={8}
+                        aria-invalid={Boolean(error)}
+                        aria-describedby={error ? "callback-error" : undefined}
                         required
                       />
                       <button type="button" onClick={() => setShowPassword((value) => !value)}>
