@@ -1784,6 +1784,44 @@ async function testAccountDeletion() {
   });
 }
 
+async function testAdminAccessGuard() {
+  console.log("\n[10] Hidden admin route server-side access guard");
+
+  await asAnon(async () => {
+    await expectError(
+      "anonymous callers cannot verify admin access",
+      "SELECT public.admin_verify_access()",
+    );
+  });
+
+  await asAuth(USER.customerB, "customer-b@tickshow.test", async () => {
+    await expectError(
+      "customers cannot verify admin access",
+      "SELECT public.admin_verify_access()",
+    );
+  });
+
+  await asAuth(USER.staff, "staff@tickshow.test", async () => {
+    await expectError(
+      "staff cannot verify admin access",
+      "SELECT public.admin_verify_access()",
+    );
+  });
+
+  await asAuth(USER.admin, "admin@tickshow.test", async () => {
+    const verified = await q("SELECT public.admin_verify_access() AS access");
+    const access = verified.rows[0]?.access;
+    ok(
+      "admins receive server-verified session metadata only",
+      Boolean(access) &&
+        access.user_id === USER.admin &&
+        Array.isArray(access.roles) &&
+        access.roles.includes("admin"),
+      JSON.stringify(access),
+    );
+  });
+}
+
 async function run() {
   console.log("TickShow database validation (PGlite in-memory PostgreSQL)");
   await applyShims();
@@ -1798,6 +1836,7 @@ async function run() {
   await testStorefrontBookings();
   await testStripeCheckoutAndWebhooks();
   await testAccountDeletion();
+  await testAdminAccessGuard();
 
   console.log(`\nRESULT: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;

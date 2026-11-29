@@ -19,6 +19,16 @@ import FooterPage from "./components/FooterPages";
 import type { FooterPageKey } from "./components/FooterPages";
 import FooterReveal from "./components/FooterReveal";
 import AdminPanel from "./components/AdminPanel";
+import {
+  ADMIN_BASE_PATH,
+  ADMIN_INVITE_PATH,
+  ADMIN_LOGIN_PATH,
+  adminHref,
+  isAdminRoutePath,
+  isRetiredAdminPath,
+  resolveAdminSection,
+  type AdminSectionId,
+} from "./lib/admin-routes";
 import { useAuth } from "./lib/auth";
 import AccountDashboard from "./components/AccountDashboard";
 import { requireSupabase } from "./lib/supabase";
@@ -443,10 +453,47 @@ function Footer() {
 
 type AuthMode = "login" | "signup" | "staff-login" | "staff-signup";
 
+/**
+ * Hidden admin routes are verified on the server before any panel code or
+ * admin data is rendered. Unauthorized visitors get the same 404 as a missing
+ * page, so neither the route nor its contents can be probed from the UI.
+ */
+function AdminRoute({ section }: { section: AdminSectionId }) {
+  const { configured, loading, user } = useAuth();
+  const [state, setState] = useState<"checking" | "granted" | "denied">("checking");
+
+  useEffect(() => {
+    if (loading) return;
+    if (!configured || !user) {
+      setState("denied");
+      return;
+    }
+    let active = true;
+    setState("checking");
+    void (async () => {
+      try {
+        const { error } = await requireSupabase().rpc("admin_verify_access");
+        if (active) setState(error ? "denied" : "granted");
+      } catch {
+        if (active) setState("denied");
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [configured, loading, user?.id]);
+
+  if (state === "checking") {
+    return <div className="account-empty">Checking administrator access…</div>;
+  }
+  if (state === "denied") return <ErrorPage code="404" />;
+  return <AdminPanel initialSection={section} />;
+}
+
 function requestedDestination() {
   const query = window.location.hash.split("?")[1] ?? "";
   const requested = new URLSearchParams(query).get("next") ?? "";
-  if (requested === "admin") return "admin";
+  if (isAdminRoutePath(requested)) return requested;
   if (
     /^(checkout\/[a-z0-9-]+|reset-password|account\/delete|payment\/(confirmation|failed|cancelled|processing)(\?order=[a-z0-9-]+)?)$/i.test(
       requested,
@@ -458,7 +505,9 @@ function requestedDestination() {
 }
 
 function destinationHash(destination: string) {
-  return destination === "admin" ? "#/admin" : `#/${destination}`;
+  return destination.startsWith(`${ADMIN_BASE_PATH}/`) || destination === ADMIN_BASE_PATH
+    ? adminHref(destination.slice(ADMIN_BASE_PATH.length).replace(/^\//, ""))
+    : `#/${destination}`;
 }
 
 function AuthPage({ mode }: { mode: AuthMode }) {
@@ -469,7 +518,7 @@ function AuthPage({ mode }: { mode: AuthMode }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const destination = isStaff ? "admin" : requestedDestination();
+  const destination = isStaff ? ADMIN_BASE_PATH : requestedDestination();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -611,8 +660,8 @@ function AuthPage({ mode }: { mode: AuthMode }) {
                 href={
                   isStaff
                     ? isLogin
-                      ? "#/staff-invite"
-                      : "#/staff-access"
+                      ? `#/${ADMIN_INVITE_PATH}`
+                      : `#/${ADMIN_LOGIN_PATH}`
                     : isLogin
                       ? `#/signup?next=${encodeURIComponent(destination)}`
                       : `#/login?next=${encodeURIComponent(destination)}`
@@ -868,7 +917,7 @@ function AuthCallbackPage() {
   };
 
   const safeDestination =
-    destination === "admin" ||
+    isAdminRoutePath(destination) ||
     destination === "account" ||
     destination === "reset-password" ||
     destination === "account/delete" ||
@@ -988,7 +1037,8 @@ function AccountRequiredPage({ next }: { next: string }) {
 
 type Route =
   | { name: "home" }
-  | { name: "admin" }
+  | { name: "admin"; section: AdminSectionId }
+  | { name: "admin-auth"; mode: AuthMode }
   | { name: "auth"; mode: AuthMode }
   | { name: "forgot-password" }
   | { name: "reset-password" }
@@ -1026,10 +1076,16 @@ function getRoute(): Route {
   const [path, queryString] = value.split("?");
   const params = new URLSearchParams(queryString ?? "");
   if (path === "" || path === "home") return { name: "home" };
-  if (path === "admin") return { name: "admin" };
+  if (isRetiredAdminPath(path)) return { name: "error", code: "404" };
+  if (isAdminRoutePath(path)) {
+    const subpath = path.slice(ADMIN_BASE_PATH.length).replace(/^\/+/, "");
+    if (subpath === "login") return { name: "admin-auth", mode: "staff-login" };
+    if (subpath === "invite") return { name: "admin-auth", mode: "staff-signup" };
+    const section = resolveAdminSection(subpath);
+    if (!section) return { name: "error", code: "404" };
+    return { name: "admin", section };
+  }
   if (path === "login" || path === "signup") return { name: "auth", mode: path };
-  if (path === "staff-access") return { name: "auth", mode: "staff-login" };
-  if (path === "staff-invite") return { name: "auth", mode: "staff-signup" };
   if (path === "forgot-password") return { name: "forgot-password" };
   if (path === "reset-password") return { name: "reset-password" };
   if (path === "account") return { name: "account" };
@@ -1104,6 +1160,7 @@ function App() {
   useEffect(() => {
     const privateRoutes = new Set([
       "admin",
+      "admin-auth",
       "auth",
       "forgot-password",
       "reset-password",
@@ -1180,6 +1237,9 @@ function App() {
     window.setTimeout(() => scrollTo("events"), 20);
   };
 
+  if (route.name === "admin-auth") {
+    return <AuthPage key={route.mode} mode={route.mode} />;
+  }
   if (route.name === "auth") {
     return <AuthPage key={route.mode} mode={route.mode} />;
   }
@@ -1204,7 +1264,7 @@ function App() {
     return user ? <AccountDashboard /> : <AccountRequiredPage next="account" />;
   }
   if (route.name === "admin") {
-    return <AdminPanel />;
+    return <AdminRoute section={route.section} />;
   }
   if (route.name === "error") {
     return <ErrorPage code={route.code} />;

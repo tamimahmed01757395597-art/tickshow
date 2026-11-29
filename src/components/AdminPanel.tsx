@@ -10,12 +10,18 @@ import {
   type EventView,
   type OrderView,
   type PaymentView,
+  type PlatformSettingView,
   type ShowcaseRecord,
   type StaffData,
   type SupportView,
   type SupportMessageView,
 } from "../lib/admin";
 import type { Database } from "../types/database";
+import {
+  ADMIN_LOGIN_PATH,
+  adminSectionHref,
+  type AdminSectionId,
+} from "../lib/admin-routes";
 import { EVENT_CATEGORIES } from "../data/events";
 import TicketDesignSection from "./TicketDesignSection";
 import "./AdminPanel.css";
@@ -34,9 +40,10 @@ const ADMIN_SECTIONS = [
   { id: "staff", label: "Staff & roles", mark: "SR" },
   { id: "showcase", label: "Event showcase", mark: "ES" },
   { id: "ticket-design", label: "Ticket design", mark: "TD" },
+  { id: "settings", label: "Platform settings", mark: "PS" },
 ] as const;
 
-type AdminSection = (typeof ADMIN_SECTIONS)[number]["id"];
+type AdminSection = AdminSectionId;
 
 const SECTION_DESCRIPTIONS: Record<AdminSection, string> = {
   overview: "Live totals computed directly from authorized database reads.",
@@ -49,6 +56,7 @@ const SECTION_DESCRIPTIONS: Record<AdminSection, string> = {
   staff: "Assign roles and issue single-use administrator invitations.",
   showcase: "Control upcoming, ongoing, past and carousel events shown on the storefront.",
   "ticket-design": "Create a saved, event-specific layout for printable customer tickets.",
+  settings: "Read-only platform configuration protected by administrator row-level security.",
 };
 
 type EditField = {
@@ -818,6 +826,28 @@ function ActivitySection() {
   );
 }
 
+function SettingsSection() {
+  const { data, error, loading, reload } = useAdminFetch(api.fetchPlatformSettings);
+  return (
+    <SectionState loading={loading} error={error} onRetry={reload}>
+      <div className="admin-readonly-note">
+        Platform settings are read-only here; changes require a server-side administrator operation.
+      </div>
+      <DataTable<PlatformSettingView>
+        rows={data ?? []}
+        rowKey={(row) => row.id}
+        columns={[
+          { label: "Key", render: (row) => <span className="admin-cell-title">{row.key}</span> },
+          { label: "Value", render: (row) => JSON.stringify(row.value) },
+          { label: "Description", render: (row) => row.description ?? "—" },
+          { label: "Visibility", render: (row) => <StatusPill value={row.is_public ? "public" : "private"} /> },
+          { label: "Updated", render: (row) => formatDate(row.updated_at) },
+        ]}
+      />
+    </SectionState>
+  );
+}
+
 type ShowcaseGroup = Database["public"]["Enums"]["storefront_event_group"];
 type ShowcaseFilter = "all" | "carousel" | ShowcaseGroup;
 
@@ -1521,7 +1551,7 @@ function AdminGate({
         <h1>{title}</h1>
         <p>{message}</p>
         <div className="admin-gate-actions">
-          {showLogin && <a className="admin-button admin-button-primary" href="#/staff-access">Log in</a>}
+          {showLogin && <a className="admin-button admin-button-primary" href={`#/${ADMIN_LOGIN_PATH}`}>Log in</a>}
           <a className="admin-button admin-button-quiet" href="#home">Back to storefront</a>
           <button className="admin-button admin-button-quiet" type="button" onClick={() => void refresh()}>
             Refresh access
@@ -1535,10 +1565,16 @@ function AdminGate({
   );
 }
 
-function AdminPanel() {
+export default function AdminPanel({ initialSection = "overview" }: { initialSection?: AdminSection }) {
   const { configured, loading, session, isAdmin, user, signOut, refresh } = useAuth();
-  const [activeSection, setActiveSection] = useState<AdminSection>("overview");
+  const [activeSection, setActiveSection] = useState<AdminSection>(initialSection);
   const active = ADMIN_SECTIONS.find((section) => section.id === activeSection)!;
+
+  // Nested admin URLs are authoritative; keep local state in sync when the
+  // hash changes or the route supplies a different section.
+  useEffect(() => {
+    setActiveSection(initialSection);
+  }, [initialSection]);
 
   // Roles can be granted while a session is already open (for example by the
   // first-admin SQL bootstrap). Re-read them whenever the panel is opened.
@@ -1585,16 +1621,15 @@ function AdminPanel() {
         <div className="admin-nav-label">WORKSPACE</div>
         <nav className="admin-nav">
           {ADMIN_SECTIONS.map((section) => (
-            <button
+            <a
               className={`admin-nav-item${activeSection === section.id ? " is-active" : ""}`}
-              type="button"
               key={section.id}
+              href={adminSectionHref(section.id)}
               aria-current={activeSection === section.id ? "page" : undefined}
-              onClick={() => setActiveSection(section.id)}
             >
               <span className="admin-nav-mark" aria-hidden="true">{section.mark}</span>
               <span>{section.label}</span>
-            </button>
+            </a>
           ))}
         </nav>
         <div className="admin-sidebar-bottom">
@@ -1608,7 +1643,7 @@ function AdminPanel() {
           <div className="admin-breadcrumb">
             <span>TickShow</span>
             <span aria-hidden="true">/</span>
-            <span>Admin</span>
+            <span>Control</span>
             <span aria-hidden="true">/</span>
             <strong>{active.label}</strong>
           </div>
@@ -1641,6 +1676,7 @@ function AdminPanel() {
           {activeSection === "staff" && <StaffSection />}
           {activeSection === "showcase" && <ShowcaseSection />}
           {activeSection === "ticket-design" && <TicketDesignSection />}
+          {activeSection === "settings" && <SettingsSection />}
 
           <footer className="admin-footer">
             <span>TickShow Admin · Supabase connected</span>
@@ -1651,5 +1687,3 @@ function AdminPanel() {
     </div>
   );
 }
-
-export default AdminPanel;

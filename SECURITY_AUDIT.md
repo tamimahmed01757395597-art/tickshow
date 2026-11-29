@@ -16,12 +16,16 @@ TickShow no longer contains a demo payment flow. Purchases are created server-si
 | Order immutability | Money/identity fields writable from admin client | Client write grants revoked; trigger exception limited to status timestamps or exact account anonymization | Implemented |
 | Demo ticket verification | Legacy demo QR reported as valid | `verify_ticket_by_id` paid-only; legacy verification RPCs revoked from browser roles; PDF DEMO banner removed | Implemented |
 | Account deletion | Destructive unfiltered deletes possible | `delete_own_account()` uses auth.uid and exact anonymization; financial rows retained | Implemented |
-| Admin exposure | Admin links/routes discoverable by role guessing | No public nav links; client gate plus server role checks; non-admin admin route goes to 403 | Implemented |
+| Admin exposure | Admin links/routes discoverable by role guessing | Hidden base `#/tickshow-control`; no public nav links; `admin_verify_access()` server gate; retired URLs return 404 | Implemented |
 | Private storage | Ticket PDFs/design artwork could be enumerated | Private buckets; service-role and role-checked RPC access only | Implemented |
 | API validation | Unbounded/untyped request bodies | Zod schemas, bounded JSON, method/origin checks and rate limits on all functions | Implemented |
 | Error leakage | Internal error strings returned to browser | Safe mapping to public statuses/messages; fallback in client error helper | Implemented |
-| SEO leakage | Private routes indexable | Dynamic noindex meta, robots.txt disallows, build-generated sitemap | Implemented |
+| SEO leakage | Private routes indexable | Dynamic noindex meta, robots.txt disallows for old/new admin paths, `X-Robots-Tag` headers, root-only sitemap | Implemented |
 | Secrets | Risk of secret keys in `VITE_` variables | `.env.example` separates browser values from server secrets; functions reject missing/live keys | Implemented |
+
+## Hidden admin route
+
+The admin console lives at `#/tickshow-control` with nested section URLs (`#/tickshow-control/login`, `/dashboard`, `/users`, `/organizers`, `/events`, `/orders`, `/payments`, `/refunds`, `/settings`, and the remaining sections). The custom path is obscurity only: before any panel component or admin query renders, the route calls `public.admin_verify_access()`, a `SECURITY DEFINER` RPC granted only to `authenticated`. It rejects anonymous sessions, customers and staff with `42501`, so an unauthorized manual visit receives the same 404 page as a missing route. Existing RLS policies, role-checked RPCs and audit triggers still authorize every underlying read and write. Retired `#/admin`, `#/staff-access` and `#/staff-invite` routes render 404 without redirecting.
 
 ## Secrets policy
 
@@ -36,10 +40,10 @@ No destructive cleanup was executed against a live database. No broad unfiltered
 
 ## Verification performed in this workspace
 
-- `npm run db:test`: **140 passed, 0 failed** (PGlite in-memory PostgreSQL, migrations 0001–0035).
+- `npm run db:test`: **144 passed, 0 failed** (PGlite in-memory PostgreSQL, all migrations through 0041).
+- `npm run test:routes`: **6 passed, 0 failed** (hidden base, nested sections, retired URLs, non-admin routes).
 - `npx tsc --noEmit`: passed.
 - `npm run build`: passed.
-- `npm run db:bundle`: regenerated `supabase/bootstrap.sql` from 35 migrations.
 
 ## Not verified here
 

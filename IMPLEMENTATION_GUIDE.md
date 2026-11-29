@@ -166,7 +166,7 @@ npx supabase@latest db push --remote=jwwlvhfmdjzesamaxtkw --yes
 
 If your database is already at `0034`, this applies only `0035`.
 
-For a fresh/manual setup, run `supabase/bootstrap.sql` in the Supabase SQL editor. It contains migrations `0001`–`0035` in order. Do not run later migration files first; helper functions must exist.
+For a fresh/manual setup, run `supabase/bootstrap.sql` in the Supabase SQL editor. It contains migrations `0001`–`0041` in order. Do not run later migration files first; helper functions must exist.
 
 After migration:
 

@@ -1183,6 +1183,10 @@ export type Database = {
       };
       is_admin: { Args: Record<string, never>; Returns: boolean };
       is_service_role: { Args: Record<string, never>; Returns: boolean };
+      admin_verify_access: {
+        Args: Record<string, never>;
+        Returns: { user_id: string; email: string | null; roles: string[] };
+      };
       has_role: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] };
         Returns: boolean;

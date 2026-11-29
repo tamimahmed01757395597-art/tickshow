@@ -168,7 +168,7 @@ Later work in the working tree added migration `0016_grants_and_privileges.sql`,
 - **`.env.example`** — placeholder-only template for `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - **`.gitignore`** — ignores `.env`, `.env.*`, `dist/`, `node_modules/`, `.agents/`, `.firecrawl/` and Supabase CLI state; `.env.example` is the exception.
 - **`supabase/config.toml`** — local Supabase project configuration (`project_id = "tickshow"`, Postgres 15, API 54321, DB 54322, Studio 54323); signup and email confirmations are enabled and `site_url` is `http://localhost:5173`.
-- **`supabase/bootstrap.sql`** — generated concatenation of migrations `0001`–`0026` for manual SQL-editor setup.
+- **`supabase/bootstrap.sql`** — generated concatenation of all migrations through `0041` for manual SQL-editor setup.
 - **`scripts/build-docs-pdf.py`** — renders `PROJECT_DOCUMENTATION.md` to PDF with Python `markdown` and `xhtml2pdf`.
 
 ### 4.4 External assets
@@ -223,7 +223,7 @@ D:\maximalism_tickshow
 │   └── vite-env.d.ts
 ├── supabase/
 │   ├── config.toml
-│   ├── bootstrap.sql                # all 27 migrations combined
+│   ├── bootstrap.sql                # all 41 migrations combined
 │   ├── build-bootstrap.mjs
 │   ├── seed.sql                     # first-admin bootstrap template
 │   ├── migrations/                  # 0001–0027
@@ -318,7 +318,7 @@ If Supabase is not configured, the fetch fails, or the table is empty, `useStore
 #/login → supabase.auth.signInWithPassword
              → AuthProvider.refresh()
              → public.has_role('admin') + role table reads
-             → route to #/admin
+             → route to #/tickshow-control
 ```
 
 The admin panel re-checks roles whenever it opens and exposes a **Refresh access** button on the access-denied gate. This handles first-admin bootstrap or role changes made while a session was already open.
@@ -413,7 +413,7 @@ Raised-surface section with a lime **Find your next event** CTA.
 - Signup accepts an optional invite token; without it the account is a normal customer account.
 - The browser hashes invite tokens with Web Crypto SHA-256 before calling `accept_admin_invitation`.
 - A clear setup gate explains missing Vercel/local environment variables.
-- Successful login routes to `#/admin`; the panel performs the authoritative role check.
+- Successful login routes to `#/tickshow-control`; the panel performs the authoritative role check.
 - If Supabase is not configured, the page still renders with an explanatory error instead of crashing.
 
 ### 7.10 Event detail page
@@ -439,7 +439,7 @@ Raised-surface section with a lime **Find your next event** CTA.
 
 ### 7.14 Live admin panel
 
-Role-gated at `#/admin`. Nine sections:
+Role-gated at `#/tickshow-control`. Eleven nested sections:
 
 | Section | Live behaviour |
 |---|---|
@@ -452,6 +452,8 @@ Role-gated at `#/admin`. Nine sections:
 | Activity log | Read-only audit trail written by database triggers |
 | Staff & roles | Assign/remove roles through secure RPCs; issue single-use admin invites |
 | Event showcase | Create/edit/delete showcase cards and control visibility, grouping and carousel order |
+| Ticket design | Saved event-specific layouts for printable customer tickets |
+| Platform settings | Read-only configuration protected by administrator RLS |
 
 ### 7.15 Event showcase editor
 
@@ -593,7 +595,7 @@ Application tables, all with RLS enabled:
 | `#/reset-password` | Recovery | Requires a valid Supabase recovery session |
 | `#/account/delete` | Account deletion | Password + typed confirmation phrase |
 | `#/error/<state>` | Error pages | 400/401/403/404/409/419/429/500/502/503 and specialized states |
-| `#/admin` | Admin console | Authenticated `admin` role required; refreshes roles on open |
+| `#/tickshow-control` | Hidden admin console | Server-verified `admin` role required before any panel data loads; old `#/admin` and `#/staff-*` URLs render 404 |
 | `#/login`, `#/signup` | Auth pages | Real Supabase auth when configured |
 | Anything else | Error | 404 state; unknown routes are no longer silently treated as home |
 
@@ -666,12 +668,12 @@ The stylesheet still contains older `.tick-dialog*` modal rules from an earlier 
 1. Sign up once at `#/signup` without an invite token.
 2. Confirm the email if confirmation is enabled.
 3. In Supabase SQL Editor, run the template in `supabase/seed.sql` with that user's UUID/email.
-4. Sign in at `#/login`; the app routes to `#/admin` and refreshes roles.
+4. Sign in at `#/tickshow-control/login`; the app routes to `#/tickshow-control` and refreshes roles.
 5. If access is denied, click **Refresh access** or sign out and back in.
 
 ### 12.5 Invite another administrator
 
-1. In `#/admin`, open **Staff & roles**.
+1. In `#/tickshow-control/organizers`, open **Staff & roles**.
 2. Enter the invitee's email and choose a 1, 7 or 30 day expiry (the RPC default is 7 days).
 3. Copy the one-time raw token shown; only its SHA-256 hash is stored.
 4. The invitee signs up at `#/signup` with the same email and pastes the token.
@@ -742,7 +744,7 @@ npx tsc --noEmit            # type check
 
 ### 13.4 Manual SQL-editor setup
 
-If not using the Supabase CLI, run **`supabase/bootstrap.sql`** once in the SQL Editor. It applies migrations `0001`–`0026` in order, so helper functions such as `public.is_admin()` and `public.set_updated_at()` exist before policies and triggers that use them.
+If not using the Supabase CLI, run **`supabase/bootstrap.sql`** once in the SQL Editor. It applies migrations `0001`–`0041` in order, so helper functions such as `public.is_admin()` and `public.set_updated_at()` exist before policies and triggers that use them.
 
 - Running a later migration alone used to cause `42883: function ... does not exist`; migrations `0012` and `0015` now bootstrap their own helpers.
 - Migration `0012` deliberately does not run `ALTER TABLE storage.objects ...`; Supabase owns that table and enables its RLS by default.
@@ -762,7 +764,7 @@ If not using the Supabase CLI, run **`supabase/bootstrap.sql`** once in the SQL 
 - `npm run db:test` reports **140 passed, 0 failed**.
 - `npx tsc --noEmit` passes.
 - `npm run build` regenerates the single-file bundle.
-- `#/login` works with a Supabase user; an admin reaches `#/admin`.
+- `#/tickshow-control/login` works with a Supabase admin user; non-admins receive 403 and an admin reaches `#/tickshow-control`.
 - Admin tabs load live data; showcase edits appear on the public page.
 - Category filter, carousel controls and TEST MODE Stripe checkout still work.
 - Vercel preview/production shows no "Backend setup" error after env vars and redeploy.

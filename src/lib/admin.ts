@@ -519,6 +519,18 @@ export async function createAdminInvitation(email: string, days: number): Promis
   return rawToken;
 }
 
+export type PlatformSettingView = Tables["platform_settings"]["Row"];
+
+/** Read-only platform configuration. RLS allows this only for administrators. */
+export async function fetchPlatformSettings(): Promise<PlatformSettingView[]> {
+  const { data, error } = await requireSupabase()
+    .from("platform_settings")
+    .select("*")
+    .order("key", { ascending: true });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
 export function describeAuditChanges(changes: unknown): string {
   if (!changes || typeof changes !== "object") return "—";
   const value = changes as { before?: Record<string, unknown>; after?: Record<string, unknown> };

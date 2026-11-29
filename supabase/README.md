@@ -142,7 +142,7 @@ Migration `0032` stores Contact and Booking support form submissions in a privat
 
 1. An existing administrator opens **Staff & roles** in the admin panel and enters the invitee's email.
 2. The browser generates a random 48-character token, computes its SHA-256 hash, and calls `public.create_admin_invitation`. Only the hash is stored; the raw token is shown once.
-3. The invitee opens the unlinked staff route `#/staff-invite`, enters name, email, password and the raw token.
+3. The invitee opens the unlinked route `#/tickshow-control/invite`, enters name, email, password and the raw token.
 4. `supabase.auth.signUp` creates the auth user and `handle_new_user()` creates the profile.
 5. `public.accept_admin_invitation` verifies the token hash, expiry and email match, marks the token used, and inserts the `admin` role assignment.
 6. The browser never assigns roles directly. Self-assignment is blocked by `assign_user_role` and the `prevent_user_role_self_escalation` trigger.
@@ -151,7 +151,7 @@ If email confirmation is enabled, the account is created but the user must confi
 
 ### Route protection
 
-`#/admin` requires an authenticated Supabase session and the `admin` role. `#/staff-access` is not linked from customer pages, and the panel shows a clear setup, login or access-denied gate otherwise. Role state is checked through both the `SECURITY DEFINER` helper `public.has_role('admin')` and readable role tables, so an assignment made by the first-admin SQL bootstrap is visible even if one source is restricted or stale. All writes are still authorized by database RLS.
+`#/tickshow-control` and its nested sections require an authenticated Supabase session and the `admin` role. The route calls the `SECURITY DEFINER` function `public.admin_verify_access()` before rendering any panel code or admin data; it fails closed for anon, customers and staff. The hidden URL is not linked from customer pages, and retired `#/admin`, `#/staff-access` and `#/staff-invite` URLs render a 404 instead of redirecting. Role state is also checked through `public.has_role('admin')` and readable role tables, so an assignment made by the first-admin SQL bootstrap is still visible. All writes remain authorized by database RLS and role-checked RPCs.
 
 ### Admin panel capabilities
 
@@ -225,7 +225,7 @@ Brevo sends PDF attachments using `BREVO_FROM_EMAIL`. Verify the sender in Brevo
 
 For Vercel deployments, `.env.local` is intentionally not uploaded. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Vercel Project → Settings → Environment Variables** for Production/Preview/Development, then **Redeploy**. Vite inlines these values at build time, so changing them requires a fresh deployment. Do not add `SUPABASE_SERVICE_ROLE_KEY` to Vercel or any other `VITE_` variable.
 
-If you are applying SQL manually in the Supabase SQL editor instead of using the CLI, run `supabase/bootstrap.sql` once. It contains migrations `0001`–`0035` in order, so helper functions such as `public.is_admin()` and `public.set_updated_at()` exist before the policies and triggers that use them. Migration 0019 removes only the known seeded showcase examples and their associated demo bookings; migration 0027 permanently removes organizer payout/commission history and organizer account data. Running individual later files first will otherwise produce `42883: function ... does not exist` errors.
+If you are applying SQL manually in the Supabase SQL editor instead of using the CLI, run `supabase/bootstrap.sql` once. It contains migrations `0001`–`0041` in order, so helper functions such as `public.is_admin()` and `public.set_updated_at()` exist before the policies and triggers that use them. Migration 0019 removes only the known seeded showcase examples and their associated demo bookings; migration 0027 permanently removes organizer payout/commission history and organizer account data. Running individual later files first will otherwise produce `42883: function ... does not exist` errors.
 
 ## 7. Setup and commands
 
@@ -271,12 +271,12 @@ Apply migration `0028` after `0027` to backfill customer profiles for existing A
 
 1. Sign up once through `#/signup` **without** an invite token (this creates a customer account).
 2. In the Supabase SQL editor, run the template in `supabase/seed.sql` to assign the `admin` role to that user.
-3. Use the unlinked `#/staff-access` route to sign in as the bootstrapped admin, open **Staff & roles**, and invite the remaining administrators.
+3. Use the unlinked `#/tickshow-control/login` route to sign in as the bootstrapped admin, open **Staff & roles**, and invite the remaining administrators.
 4. Assign the `staff` role only to trusted staff who need event-level access. Users cannot grant roles to themselves.
 
 ## 9. Validation performed
 
-`npm run db:test` applies migrations 0001–0035 to an in-memory PostgreSQL database (PGlite) with auth/storage shims and verifies:
+`npm run db:test` applies all migrations through 0041 to an in-memory PostgreSQL database (PGlite) with auth/storage shims and verifies:
 
 - All application tables are created with RLS enabled.
 - Constraints, duplicate IDs, invalid event windows and over-refunds.

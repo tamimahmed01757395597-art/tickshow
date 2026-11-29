@@ -20,6 +20,12 @@ function seoFiles() {
         "Allow: /",
         "Disallow: /auth/callback",
         "Disallow: /supabase/",
+        "Disallow: /admin",
+        "Disallow: /admin/",
+        "Disallow: /staff-access",
+        "Disallow: /staff-invite",
+        "Disallow: /tickshow-control",
+        "Disallow: /tickshow-control/",
       ];
       let sitemap: string;
       if (configured) {

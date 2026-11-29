@@ -14,6 +14,7 @@
     "db:types:local": "supabase gen types typescript --local > src/types/database.ts",
     "db:types:remote": "supabase gen types typescript --linked > src/types/database.ts",
     "db:test": "node supabase/tests/run-tests.mjs",
+    "test:routes": "node scripts/test-admin-routes.mjs",
     "db:bundle": "node supabase/build-bootstrap.mjs",
     "docs:pdf": "python scripts/build-docs-pdf.py"
   },
