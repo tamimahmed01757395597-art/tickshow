@@ -1416,6 +1416,49 @@ body.has-announcement .section-anchor {
   color: var(--muted);
 }
 
+/* Desktop-only sizing. Phone and tablet (<=980px) keep the existing rules. */
+@media (min-width: 981px) {
+  .site-footer {
+    padding-block: 40px calc(40px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .site-footer .ticket-header {
+    min-height: 46px;
+    padding-inline: 32px;
+    font-size: 12px;
+  }
+
+  .site-footer .ticket-body {
+    padding: 22px;
+  }
+
+  .site-footer .footer-main {
+    gap: 26px;
+    padding-bottom: 22px;
+  }
+
+  .site-footer .footer-link-column h2 {
+    font-size: 14px;
+  }
+
+  .site-footer .footer-link-column a,
+  .site-footer .footer-link-column button,
+  .site-footer .social-links a {
+    min-height: 40px;
+    font-size: 15px;
+  }
+
+  .site-footer .footer-bottom {
+    padding-top: 16px;
+    font-size: 14px;
+  }
+
+  .site-footer .ticket-barcode {
+    width: 92px;
+    height: 22px;
+  }
+}
+
 /* Dialogs */
 
 .tick-dialog {
