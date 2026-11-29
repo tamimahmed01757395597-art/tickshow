@@ -1,6 +1,6 @@
 export default function Brand() {
   return (
-    <a className="brand" href="#home" aria-label="TickShow home">
+    <a className="brand" href="/" aria-label="TickShow home">
       <svg className="brand-mark" viewBox="0 0 34 34" aria-hidden="true">
         <path
           d="M3 4h28v7c-4 0-4 10 0 10v9H3v-9c4 0 4-10 0-10Z"

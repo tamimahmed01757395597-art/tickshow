@@ -113,7 +113,7 @@ export default function ErrorPage({ code }: { code: string }) {
             {state.hint && <p className="auth-notice">{state.hint}</p>}
             <div className="payment-result-actions">
               <a className="button button-primary" href="/">Back to home</a>
-              <a className="button button-dark" href="#/help">Help center</a>
+              <a className="button button-dark" href="/help">Help center</a>
             </div>
           </div>
         </section>

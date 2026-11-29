@@ -116,7 +116,7 @@ export default function AccountDashboard() {
       <header className="account-topbar">
         <Brand />
         <div className="account-topbar-actions">
-          <a href="#/events">Explore events</a>
+          <a href="/events">Explore events</a>
           <button type="button" onClick={() => void handleSignOut()}>Sign out</button>
         </div>
       </header>

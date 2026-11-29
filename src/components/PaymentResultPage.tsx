@@ -111,7 +111,7 @@ export default function PaymentResultPage({
     <div className="auth-page payment-page">
       <div className="auth-topbar">
         <Brand />
-        <a className="auth-home-link" href="#/events">
+        <a className="auth-home-link" href="/events">
           <Icon name="arrowLeft" size={16} /> Explore events
         </a>
       </div>
@@ -206,7 +206,7 @@ export default function PaymentResultPage({
 
             <div className="payment-result-actions">
               <a className="button button-dark" href="#/account">View your account</a>
-              <a className="button button-dark" href="#/events">Browse events</a>
+              <a className="button button-dark" href="/events">Browse events</a>
             </div>
           </div>
         </section>

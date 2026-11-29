@@ -23,7 +23,7 @@ export default function EventPage({
     <div className="footer-page event-page">
       <div className="auth-topbar">
         <Brand />
-        <a className="auth-home-link" href="#/events">
+        <a className="auth-home-link" href="/events">
           <Icon name="arrowLeft" size={16} /> All events
         </a>
       </div>
@@ -104,7 +104,7 @@ export default function EventPage({
                 </div>
               </dl>
               {isCancelled || isPast ? (
-                <a className="button button-primary event-facts-cta" href="#/events">
+                <a className="button button-primary event-facts-cta" href="/events">
                   See upcoming events <Icon name="arrowRight" size={18} />
                 </a>
               ) : (

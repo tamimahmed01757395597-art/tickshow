@@ -35,9 +35,9 @@ import AccountDashboard from "./components/AccountDashboard";
 import { requireSupabase } from "./lib/supabase";
 
 const NAV_ITEMS = [
-  { label: "Home", href: "#home", id: "home" },
-  { label: "Explore events", href: "#/events" },
-  { label: "About us", href: "#/about" },
+  { label: "Home", href: "/", id: "home" },
+  { label: "Explore events", href: "/events" },
+  { label: "About us", href: "/about" },
 ];
 
 function Header() {
@@ -195,10 +195,10 @@ function Hero({ reducedMotion }: { reducedMotion: boolean }) {
             Concerts, games, festivals and theatre across Manikganj, Dhaka, in one place.
           </p>
           <div className="hero-actions">
-            <a className="button button-primary hero-primary" href="#/events">
+            <a className="button button-primary hero-primary" href="/events">
               Explore events <Icon name="arrowRight" />
             </a>
-            <a className="button button-ghost" href="#/how-it-works">
+            <a className="button button-ghost" href="/how-it-works">
               How it works
             </a>
           </div>
@@ -359,7 +359,7 @@ function PromoSection() {
         </div>
         <div className="promo-action">
           <p>Concerts, games, festivals and shows across Manikganj, Dhaka.</p>
-          <a className="button button-primary" href="#/events">
+          <a className="button button-primary" href="/events">
             Find your next event <Icon name="arrowRight" />
           </a>
         </div>
@@ -384,7 +384,7 @@ function Footer() {
             <div className="footer-main">
               <div className="footer-brand-block">
                 <Brand />
-                <a className="footer-mobile-help" href="#/help">
+                <a className="footer-mobile-help" href="/help">
                   <span>Help center</span>
                   <Icon name="arrowRight" size={18} />
                 </a>
@@ -405,23 +405,23 @@ function Footer() {
               </div>
               <div className="footer-link-column">
                 <h2>Explore</h2>
-                <a href="#/events"><span>Explore events</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
-                <a href="#/categories"><span>Categories</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
-                <a href="#/upcoming"><span>Upcoming events</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/events"><span>Explore events</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/categories"><span>Categories</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/upcoming"><span>Upcoming events</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
               </div>
               <div className="footer-link-column">
                 <h2>Company</h2>
-                <a href="#/about"><span>About us</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
-                <a href="#/how-it-works"><span>How it works</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
-                <a href="#/contact"><span>Contact</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
-                <a href="#/terms"><span>Terms &amp; conditions</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
-                <a href="#/privacy"><span>Privacy policy</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/about"><span>About us</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/how-it-works"><span>How it works</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/contact"><span>Contact</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/terms"><span>Terms &amp; conditions</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/privacy"><span>Privacy policy</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
               </div>
               <div className="footer-link-column">
                 <h2>Support</h2>
-                <a href="#/help"><span>Help center</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
-                <a href="#/faqs"><span>FAQs</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
-                <a href="#/support"><span>Booking support</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/help"><span>Help center</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/faqs"><span>FAQs</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
+                <a href="/support"><span>Booking support</span><Icon className="footer-link-arrow" name="arrowRight" size={16} /></a>
               </div>
             </div>
             <div className="footer-bottom">
@@ -444,7 +444,7 @@ function Footer() {
                   <span className="social-link-mark" aria-hidden="true">YT</span>
                 </a>
               </div>
-              <a href="#home">Back to top</a>
+              <a href="#">Back to top</a>
             </div>
           </div>
         </div>
@@ -577,7 +577,7 @@ function AuthPage({ mode }: { mode: AuthMode }) {
     <div className="auth-page">
       <div className="auth-topbar">
         <Brand />
-        <a className="auth-home-link" href="#home">
+        <a className="auth-home-link" href="/">
           <Icon name="arrowLeft" size={16} /> Back to home
         </a>
       </div>
@@ -753,7 +753,7 @@ function TicketVerificationPage({
     <div className="auth-page">
       <div className="auth-topbar">
         <Brand />
-        <a className="auth-home-link" href="#/events">Explore events</a>
+        <a className="auth-home-link" href="/events">Explore events</a>
       </div>
       <main className="auth-main auth-main-centered">
         <section className="auth-panel" aria-labelledby="ticket-verification-title">
@@ -1016,7 +1016,7 @@ function AccountRequiredPage({ next }: { next: string }) {
     <div className="auth-page">
       <div className="auth-topbar">
         <Brand />
-        <a className="auth-home-link" href="#/events">
+        <a className="auth-home-link" href="/events">
           <Icon name="arrowLeft" size={16} /> Back to events
         </a>
       </div>
@@ -1070,8 +1070,22 @@ const FOOTER_ROUTES: FooterPageKey[] = [
   "support",
 ];
 
+function getPathRoute(): Route | null {
+  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (pathname === "/auth/callback") return { name: "auth-callback" };
+  if (pathname.startsWith("/event/")) {
+    return { name: "event", id: decodeURIComponent(pathname.slice("/event/".length)) };
+  }
+  const page = pathname.slice(1) as FooterPageKey;
+  if (FOOTER_ROUTES.includes(page)) return { name: "page", page };
+  return pathname === "/" ? { name: "home" } : null;
+}
+
 function getRoute(): Route {
-  if (window.location.pathname === "/auth/callback") return { name: "auth-callback" };
+  const pathRoute = getPathRoute();
+  if (pathRoute && (pathRoute.name !== "home" || !window.location.hash.startsWith("#/"))) {
+    return pathRoute;
+  }
   const hash = window.location.hash;
   if (!hash.startsWith("#/")) return { name: "home" };
   const value = hash.slice(2).toLowerCase();
@@ -1161,9 +1175,13 @@ function App() {
   }, [announcementText]);
 
   useEffect(() => {
-    const handleHashChange = () => setRoute(getRoute());
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
+    const handleNavigation = () => setRoute(getRoute());
+    window.addEventListener("hashchange", handleNavigation);
+    window.addEventListener("popstate", handleNavigation);
+    return () => {
+      window.removeEventListener("hashchange", handleNavigation);
+      window.removeEventListener("popstate", handleNavigation);
+    };
   }, []);
 
   useEffect(() => {
@@ -1292,7 +1310,7 @@ function App() {
   }
 
   const openEvent = (event: TickShowEvent) => {
-    window.location.hash = `#/event/${event.id}`;
+    window.location.href = `/event/${encodeURIComponent(event.id)}`;
   };
 
   const activeEvent =

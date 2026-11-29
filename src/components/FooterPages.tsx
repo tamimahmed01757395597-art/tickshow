@@ -330,7 +330,7 @@ function PageShell({
     <div className="footer-page">
       <div className="auth-topbar">
         <Brand />
-        <a className="auth-home-link" href="#home">
+        <a className="auth-home-link" href="/">
           <Icon name="arrowLeft" size={16} /> Back to home
         </a>
       </div>
@@ -519,7 +519,7 @@ export default function FooterPage({
       >
         <div className="page-category-grid">
           {EVENT_CATEGORIES.map((category, index) => (
-            <a className="page-category-link" href="#/events" key={category}>
+            <a className="page-category-link" href="/events" key={category}>
               <Icon name={CATEGORY_ICONS[index] ?? "experience"} size={22} />
               <span>{category}</span>
               <Icon name="arrowRight" size={16} />

@@ -1650,7 +1650,7 @@ function AdminGate({
         <p>{message}</p>
         <div className="admin-gate-actions">
           {showLogin && <a className="admin-button admin-button-primary" href={`#/${ADMIN_LOGIN_PATH}`}>Log in</a>}
-          <a className="admin-button admin-button-quiet" href="#home">Back to storefront</a>
+          <a className="admin-button admin-button-quiet" href="/">Back to storefront</a>
           <button className="admin-button admin-button-quiet" type="button" onClick={() => void refresh()}>
             Refresh access
           </button>
@@ -1747,7 +1747,7 @@ export default function AdminPanel({ initialSection = "overview" }: { initialSec
           </div>
           <div className="admin-topbar-actions">
             <span className="admin-user-email">{user?.email}</span>
-            <a className="admin-storefront-link" href="#home">Back to storefront</a>
+            <a className="admin-storefront-link" href="/">Back to storefront</a>
             <button className="admin-button admin-button-quiet" type="button" onClick={() => void signOut()}>
               Log out
             </button>

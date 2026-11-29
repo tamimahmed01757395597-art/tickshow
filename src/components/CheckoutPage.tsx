@@ -84,7 +84,7 @@ export default function CheckoutPage({
                 <a className="button button-primary" href={`#/event/${event.id}`}>
                   Back to event
                 </a>
-                <a className="button button-dark" href="#/events">
+                <a className="button button-dark" href="/events">
                   See upcoming events
                 </a>
               </div>
@@ -101,7 +101,7 @@ export default function CheckoutPage({
                 <a className="button button-primary" href={`#/event/${event.id}`}>
                   Back to event
                 </a>
-                <a className="button button-dark" href="#/events">
+                <a className="button button-dark" href="/events">
                   See upcoming events
                 </a>
               </div>
