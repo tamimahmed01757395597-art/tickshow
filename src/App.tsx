@@ -251,7 +251,14 @@ function EventsSection({
           <div className="page-event-grid upcoming-event-grid">
             {events.map((event) => (
               <article className={`page-event-card${event.isCancelled ? " is-cancelled" : ""}`} key={event.id}>
-                <img src={event.image} alt={event.imageAlt} loading="lazy" decoding="async" />
+                <img
+                  src={event.image}
+                  alt={event.imageAlt}
+                  width={1200}
+                  height={675}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <div className="page-event-body">
                   <span className="page-event-tag">{event.category}</span>
                   {event.isCancelled && <span className="event-cancelled-badge">Cancelled</span>}
@@ -583,7 +590,7 @@ function AuthPage({ mode }: { mode: AuthMode }) {
       </div>
       <main className="auth-main">
         <div className="auth-showcase" aria-hidden="true">
-          <img className="auth-photo" src={HERO_IMAGE} alt="" />
+          <img className="auth-photo" src={HERO_IMAGE} alt="" width={1920} height={1080} />
           <div className="auth-showcase-copy">
             <p className="auth-brandline">Don't just watch. Be there</p>
             <p className="auth-brandnote">Live events across Manikganj, Dhaka, all in one place.</p>

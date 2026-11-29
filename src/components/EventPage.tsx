@@ -45,7 +45,13 @@ export default function EventPage({
             <p className="event-page-lede">{event.about}</p>
           </header>
 
-          <img className="event-page-hero" src={event.image} alt={event.imageAlt} />
+          <img
+            className="event-page-hero"
+            src={event.image}
+            alt={event.imageAlt}
+            width={1200}
+            height={675}
+          />
 
           <div className="event-page-layout">
             <div className="event-page-body">
