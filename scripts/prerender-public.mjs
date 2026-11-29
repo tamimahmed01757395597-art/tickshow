@@ -404,14 +404,14 @@ export async function prerenderPublic() {
       .map((url) => {
         const event = eventRoutes.find((e) => e.pathname === url);
         const lastmod = event?.updatedAt ? `\n    <lastmod>${esc(event.updatedAt)}</lastmod>` : "";
-        return `  <url>\n    <loc>${esc(new URL(url, ORIGIN).toString())}${lastmod}\n  </url>`;
+        return `  <url>\n    <loc>${esc(new URL(url, ORIGIN).toString())}</loc>${lastmod}\n  </url>`;
       })
       .join("\n") +
     `\n</urlset>\n`;
 
   const imageSitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<urlset xmlns="http://www.google.com/schemas/sitemap-image/1.1">\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
     events
       .filter((event) => event.image_url)
       .map(
