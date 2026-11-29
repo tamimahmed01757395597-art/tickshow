@@ -42,7 +42,7 @@ function mapRow(row: ShowcaseRow): StorefrontEvent {
     status: row.is_cancelled ? "Cancelled" : row.status_label,
     isCancelled: row.is_cancelled,
     image: row.image_url ?? "",
-    imageAlt: row.image_alt ?? "",
+    imageAlt: row.image_alt || `${row.title} event poster`,
     about: row.about ?? "",
     lineup: toLineup(row.lineup),
     showcaseGroup: row.event_group,

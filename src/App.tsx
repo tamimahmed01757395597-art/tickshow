@@ -161,7 +161,7 @@ function Hero({ reducedMotion }: { reducedMotion: boolean }) {
   return (
     <section className="hero" id="home" aria-labelledby="hero-title">
       <div className="hero-media" aria-hidden="true">
-        <img className="hero-poster" src={HERO_IMAGE} alt="" fetchPriority="high" />
+        <img className="hero-poster" src={HERO_IMAGE} alt="" width={1920} height={1080} fetchPriority="high" />
         {!reducedMotion && (
           <video
             className="hero-video"
