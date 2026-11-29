@@ -422,18 +422,14 @@ function Footer() {
                   <span>Help center</span>
                   <Icon name="arrowRight" size={18} />
                 </a>
-                <div className="social-links" aria-label="Social media">
-                  <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">
-                    <span className="social-link-label">Instagram</span>
-                    <span className="social-link-mark" aria-hidden="true">IG</span>
+                <div className="social-links" aria-label="Contact links">
+                  <a href="/contact" aria-label="Contact TickShow">
+                    <span className="social-link-label">Contact</span>
+                    <span className="social-link-mark" aria-hidden="true">CT</span>
                   </a>
-                  <a href="https://www.tiktok.com/" target="_blank" rel="noreferrer" aria-label="TikTok">
-                    <span className="social-link-label">TikTok</span>
-                    <span className="social-link-mark" aria-hidden="true">TT</span>
-                  </a>
-                  <a href="https://www.youtube.com/" target="_blank" rel="noreferrer" aria-label="YouTube">
-                    <span className="social-link-label">YouTube</span>
-                    <span className="social-link-mark" aria-hidden="true">YT</span>
+                  <a href="/support" aria-label="Booking support">
+                    <span className="social-link-label">Support</span>
+                    <span className="social-link-mark" aria-hidden="true">SP</span>
                   </a>
                 </div>
               </div>
@@ -464,18 +460,14 @@ function Footer() {
                 <span className="footer-motto">The show is better in person.</span>
               </div>
               <div className="ticket-barcode" aria-hidden="true" />
-              <div className="social-links footer-social-compact" aria-label="Social media">
-                <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">
-                  <span className="social-link-label">Instagram</span>
-                  <span className="social-link-mark" aria-hidden="true">IG</span>
+              <div className="social-links footer-social-compact" aria-label="Contact links">
+                <a href="/contact" aria-label="Contact TickShow">
+                  <span className="social-link-label">Contact</span>
+                  <span className="social-link-mark" aria-hidden="true">CT</span>
                 </a>
-                <a href="https://www.tiktok.com/" target="_blank" rel="noreferrer" aria-label="TikTok">
-                  <span className="social-link-label">TikTok</span>
-                  <span className="social-link-mark" aria-hidden="true">TT</span>
-                </a>
-                <a href="https://www.youtube.com/" target="_blank" rel="noreferrer" aria-label="YouTube">
-                  <span className="social-link-label">YouTube</span>
-                  <span className="social-link-mark" aria-hidden="true">YT</span>
+                <a href="/support" aria-label="Booking support">
+                  <span className="social-link-label">Support</span>
+                  <span className="social-link-mark" aria-hidden="true">SP</span>
                 </a>
               </div>
               <a href="#">Back to top</a>

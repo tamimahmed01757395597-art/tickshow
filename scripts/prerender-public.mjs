@@ -104,10 +104,13 @@ const PAGES = [
   {
     path: "/contact",
     title: "Contact TickShow",
-    description: "Contact TickShow about events, partnerships or press in Manikganj and Dhaka.",
+    description: "Contact TickShow about events, bookings or questions in Manikganj and Dhaka.",
     h1: "Get in touch",
-    intro: "Questions, ideas, or a venue we should know about? Send us a note and we will get back to you.",
-    sections: [["Booking support", "Need help with an order or ticket? Visit booking support.", "/support"]],
+    intro: "Questions, ideas, or a venue we should know about? Send us a note with the form below.",
+    sections: [
+      ["Direct contact", "For direct enquiries, email {{SUPPORT_EMAIL}}.", "/support"],
+      ["Booking support", "Need help with an order or ticket? Visit booking support.", "/support"],
+    ],
   },
   {
     path: "/faqs",
@@ -146,7 +149,10 @@ const PAGES = [
     description: "TickShow terms and conditions for using the event discovery and ticketing site.",
     h1: "Terms & conditions",
     intro: "A short summary of the terms for using TickShow.",
-    sections: [["Contact", "Ask the team if anything is unclear.", "/contact"]],
+    sections: [
+      ["Payments", "Checkout currently runs in Stripe TEST MODE. No real money is charged.", "/faqs"],
+      ["Contact", "Questions about these terms? Use the contact page or email {{SUPPORT_EMAIL}}.", "/contact"],
+    ],
   },
   {
     path: "/privacy",
@@ -154,7 +160,11 @@ const PAGES = [
     description: "How TickShow handles account, order and ticket information.",
     h1: "Privacy policy",
     intro: "What TickShow stores and why.",
-    sections: [["Contact", "Questions about your data? Use the contact page.", "/contact"]],
+    sections: [
+      ["Cookies and storage", "Sign-in uses essential cookies. A local storage flag remembers the cookie notice.", "/faqs"],
+      ["Optional analytics", "Analytics are off unless the site operator configures a measurement domain.", "/faqs"],
+      ["Contact", "Questions about your data? Use the contact page or email {{SUPPORT_EMAIL}}.", "/contact"],
+    ],
   },
 ];
 
@@ -182,7 +192,8 @@ function breadcrumbs(pathname) {
   return crumbs;
 }
 
-function renderPage(page, events) {
+function renderPage(page, events, supportEmail) {
+  const withEmail = (text) => String(text ?? "").replaceAll("{{SUPPORT_EMAIL}}", supportEmail);
   const crumbs = breadcrumbs(page.path);
   const breadcrumbHtml = crumbs.length
     ? `<nav class="seo-breadcrumb" aria-label="Breadcrumb">${crumbs
@@ -190,11 +201,11 @@ function renderPage(page, events) {
         .join("")}</nav>`
     : "";
 
-  let body = `${breadcrumbHtml}<h1>${esc(page.h1)}</h1><p class="seo-intro">${esc(page.intro)}</p>`;
+  let body = `${breadcrumbHtml}<h1>${esc(page.h1)}</h1><p class="seo-intro">${esc(withEmail(page.intro))}</p>`;
 
   if (page.faq) {
     body += `<section><h2>Questions and answers</h2>${page.faq
-      .map((item) => `<h3>${esc(item.q)}</h3><p>${esc(item.a)}</p>`)
+      .map((item) => `<h3>${esc(withEmail(item.q))}</h3><p>${esc(withEmail(item.a))}</p>`)
       .join("")}</section>`;
   }
 
@@ -209,7 +220,10 @@ function renderPage(page, events) {
   }
 
   body += page.sections
-    .map(([heading, text, href]) => `<section><h2>${esc(heading)}</h2><p>${esc(text)}</p><p><a href="${esc(href)}">Learn more</a></p></section>`)
+    .map(
+      ([heading, text, href]) =>
+        `<section><h2>${esc(withEmail(heading))}</h2><p>${esc(withEmail(text))}</p><p><a href="${esc(href)}">Learn more</a></p></section>`,
+    )
     .join("");
 
   const schema = [
@@ -330,6 +344,30 @@ function makeHtml(base, { pathname, title, description, body, schema, image = OG
     .replace('<div id="root"></div>', `<div id="root"><div class="seo-snapshot">${body}</div></div>`);
 }
 
+const DEFAULT_SUPPORT_EMAIL = "support@tickshow.com";
+
+async function fetchSupportEmail() {
+  const url = (process.env.VITE_SUPABASE_URL ?? "").trim();
+  const key = (process.env.VITE_SUPABASE_ANON_KEY ?? "").trim();
+  if (!url || !key) return DEFAULT_SUPPORT_EMAIL;
+  const endpoint =
+    `${url.replace(/\/+$/, "")}/rest/v1/platform_settings` +
+    `?select=value&key=eq.public.support_email&is_public=eq.true`;
+  try {
+    const response = await fetch(endpoint, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+    if (!response.ok) return DEFAULT_SUPPORT_EMAIL;
+    const rows = await response.json();
+    const value = rows?.[0]?.value;
+    return typeof value === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)
+      ? value
+      : DEFAULT_SUPPORT_EMAIL;
+  } catch {
+    return DEFAULT_SUPPORT_EMAIL;
+  }
+}
+
 async function fetchEvents() {
   const url = (process.env.VITE_SUPABASE_URL ?? "").trim();
   const key = (process.env.VITE_SUPABASE_ANON_KEY ?? "").trim();
@@ -361,10 +399,10 @@ export async function prerenderPublic() {
   const base = readFileSync(path.resolve(DIST, "index.html"), "utf8")
     .replaceAll('href="./favicon', 'href="/favicon')
     .replaceAll('href="./site.webmanifest"', 'href="/site.webmanifest"');
-  const events = await fetchEvents();
+  const [events, supportEmail] = await Promise.all([fetchEvents(), fetchSupportEmail()]);
 
   for (const page of PAGES) {
-    const rendered = renderPage(page, events);
+    const rendered = renderPage(page, events, supportEmail);
     writeRoute(
       page.path,
       makeHtml(base, {

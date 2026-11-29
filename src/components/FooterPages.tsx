@@ -62,9 +62,9 @@ const INFO_PAGES: Record<
         ],
       },
       {
-        heading: "The team",
+        heading: "What TickShow is",
         paragraphs: [
-          "TickShow is a small group of Manikganj locals who go to too many shows and never stop talking about the next one.",
+          "TickShow is an event discovery and ticketing site for Manikganj and Dhaka. Listings are managed in the admin panel, and orders and tickets are recorded in the TickShow database.",
         ],
       },
     ],
@@ -74,20 +74,19 @@ const INFO_PAGES: Record<
     title: "Get in",
     accent: "touch",
     intro:
-      "Questions, ideas, or a venue we should know about? Send us a note and we'll get back to you.",
+      "Questions, ideas, or a venue we should know about? Send us a note with the form below.",
     sections: [
       {
-        heading: "Direct lines",
+        heading: "Direct contact",
         items: [
-          { term: "General enquiries", detail: "hello@tickshow.com" },
-          { term: "Partnerships", detail: "partners@tickshow.com" },
-          { term: "Press", detail: "press@tickshow.com" },
+          { term: "Email", detail: "{{SUPPORT_EMAIL}}" },
+          { term: "Contact form", detail: "Use the form below for general enquiries." },
         ],
       },
       {
-        heading: "Office",
+        heading: "Booking help",
         paragraphs: [
-          "TickShow, Manikganj, Dhaka, Bangladesh. We're usually around on weekdays, 10am–6pm BST.",
+          "For an order or ticket question, include your order reference and use the booking support page.",
         ],
       },
     ],
@@ -120,7 +119,13 @@ const INFO_PAGES: Record<
       {
         heading: "External links",
         paragraphs: [
-          "Links to social platforms or organizers lead to third-party websites with their own terms and privacy practices.",
+          "Links to other websites lead to third-party services with their own terms and privacy practices.",
+        ],
+      },
+      {
+        heading: "Contact",
+        paragraphs: [
+          "Questions about these terms? Use the contact page or email {{SUPPORT_EMAIL}}.",
         ],
       },
     ],
@@ -141,7 +146,13 @@ const INFO_PAGES: Record<
       {
         heading: "Cookies and storage",
         paragraphs: [
-          "Supabase authentication stores the session needed to keep you signed in. Orders and confirmations are stored in the database, not in browser storage.",
+          "Supabase authentication stores the session needed to keep you signed in. A local storage flag remembers that you dismissed the cookie notice. Orders and confirmations are stored in the database, not in browser storage.",
+        ],
+      },
+      {
+        heading: "Optional analytics",
+        paragraphs: [
+          "Analytics are off unless the site operator configures a measurement domain. When enabled, anonymous page-view counts are sent to Plausible without advertising cookies.",
         ],
       },
       {
@@ -159,7 +170,7 @@ const INFO_PAGES: Record<
       {
         heading: "Contact",
         paragraphs: [
-          "If you have questions about privacy, write to privacy@tickshow.com.",
+          "If you have questions about privacy, use the contact page or email {{SUPPORT_EMAIL}}.",
         ],
       },
     ],
@@ -199,7 +210,7 @@ const INFO_PAGES: Record<
       {
         heading: "Still stuck?",
         paragraphs: [
-          "Reach the team at help@tickshow.com and we'll point you in the right direction.",
+          "Use the booking support page for an existing order or the contact page for any other question.",
         ],
       },
     ],
@@ -255,9 +266,8 @@ const INFO_PAGES: Record<
       {
         heading: "Other ways to reach us",
         items: [
-          { term: "Email", detail: "support@tickshow.com" },
-          { term: "Booking enquiries", detail: "help@tickshow.com" },
-          { term: "Response time", detail: "Usually within two business days" },
+          { term: "Email", detail: "{{SUPPORT_EMAIL}}" },
+          { term: "Include", detail: "Your order reference and ticket email address" },
         ],
       },
     ],
@@ -268,16 +278,19 @@ const DEFAULT_SUPPORT_EMAIL = "support@tickshow.com";
 
 function withSupportEmail(pages: Record<string, PageData>, email: string) {
   const supportEmail = email.trim() || DEFAULT_SUPPORT_EMAIL;
-  if (supportEmail === DEFAULT_SUPPORT_EMAIL) return pages;
   const next = structuredClone(pages);
   for (const page of Object.values(next)) {
     for (const section of page.sections) {
       section.paragraphs = section.paragraphs?.map((text) =>
-        text.split(DEFAULT_SUPPORT_EMAIL).join(supportEmail),
+        text.split("{{SUPPORT_EMAIL}}").join(supportEmail).split(DEFAULT_SUPPORT_EMAIL).join(supportEmail),
       );
       section.items = section.items?.map((item) => ({
         ...item,
-        detail: item.detail.split(DEFAULT_SUPPORT_EMAIL).join(supportEmail),
+        detail: item.detail
+          .split("{{SUPPORT_EMAIL}}")
+          .join(supportEmail)
+          .split(DEFAULT_SUPPORT_EMAIL)
+          .join(supportEmail),
       }));
     }
   }
