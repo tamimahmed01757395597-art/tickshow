@@ -25,6 +25,8 @@ export type TickShowEvent = {
   city: string;
   price: number;
   status: string;
+  /** Set when an administrator cancels or rejects the linked catalog event. */
+  isCancelled?: boolean;
   image: string;
   imageAlt: string;
   about: string;

@@ -916,6 +916,7 @@ export type Database = {
           event_group: Database["public"]["Enums"]["storefront_event_group"];
           display_order: number;
           is_visible: boolean;
+          is_cancelled: boolean;
           status_label: string;
           date_label: string;
           date_value: string;
@@ -950,6 +951,7 @@ export type Database = {
           event_group?: Database["public"]["Enums"]["storefront_event_group"];
           display_order?: number;
           is_visible?: boolean;
+          is_cancelled?: boolean;
           status_label?: string;
           date_label: string;
           date_value: string;
@@ -984,6 +986,7 @@ export type Database = {
           event_group?: Database["public"]["Enums"]["storefront_event_group"];
           display_order?: number;
           is_visible?: boolean;
+          is_cancelled?: boolean;
           status_label?: string;
           date_label?: string;
           date_value?: string;
@@ -1186,6 +1189,14 @@ export type Database = {
       admin_verify_access: {
         Args: Record<string, never>;
         Returns: { user_id: string; email: string | null; roles: string[] };
+      };
+      admin_set_account_status: {
+        Args: { p_user_id: string; p_status: Database["public"]["Enums"]["account_status"] };
+        Returns: undefined;
+      };
+      admin_delete_user: {
+        Args: { p_user_id: string };
+        Returns: undefined;
       };
       has_role: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] };

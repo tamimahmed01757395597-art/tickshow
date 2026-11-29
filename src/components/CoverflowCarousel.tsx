@@ -116,6 +116,7 @@ function CoverflowItem({
         />
         <span className="cf-shade" aria-hidden="true" />
         <span className="cf-tag">{event.category}</span>
+        {event.isCancelled && <span className="event-cancelled-badge cf-cancelled-badge">Cancelled</span>}
       </motion.div>
     </motion.div>
   );

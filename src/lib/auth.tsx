@@ -69,6 +69,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return [];
     }
 
+    // A suspended account cannot use the app. RLS and role-checked RPCs remain
+    // authoritative; this closes the normal client session as soon as an
+    // administrator suspends the account.
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("status")
+      .eq("id", current.user.id)
+      .maybeSingle();
+    if (profile?.status === "suspended") {
+      await supabase.auth.signOut({ scope: "local" });
+      setSession(null);
+      setRoles([]);
+      setLoading(false);
+      return [];
+    }
+
     // Check both the SECURITY DEFINER helper and the readable role tables.
     // Either source is enough: has_role sees assignments even when RLS is
     // restrictive, while direct reads cover older databases without that RPC.

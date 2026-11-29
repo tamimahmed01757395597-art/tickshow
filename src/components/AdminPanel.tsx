@@ -516,9 +516,42 @@ function EventsSection() {
 function CustomersSection() {
   const { data, error, loading, reload } = useAdminFetch(api.fetchCustomers);
   const [editing, setEditing] = useState<CustomerView | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const changeStatus = async (id: string, status: Enums["account_status"]) => {
+    setBusyId(id);
+    try {
+      await api.updateProfileStatus(id, status);
+      reload();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const remove = async (row: CustomerView) => {
+    const label = row.full_name || row.email || shortId(row.id);
+    if (
+      !window.confirm(
+        `Permanently delete ${label}? Their orders are kept but anonymized, and this cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+    setBusyId(row.id);
+    try {
+      await api.deleteUser(row.id);
+      reload();
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <SectionState loading={loading} error={error} onRetry={reload}>
+      <div className="admin-readonly-note">
+        Status and deletion are verified by a server-side administrator check. Deleted accounts keep
+        their order history with contact details anonymized.
+      </div>
       <DataTable<CustomerView>
         rows={data ?? []}
         rowKey={(row) => row.id}
@@ -543,42 +576,54 @@ function CustomersSection() {
           {
             label: "Status",
             render: (row) => (
-              <StatusSelect
-                value={row.status}
-                options={["active", "suspended"]}
-                onChange={(next) =>
-                  api
-                    .updateProfileStatus(row.id, next as Enums["account_status"])
-                    .then(reload)
-                    .catch((caught: unknown) => window.alert(messageOf(caught)))
-                }
-              />
+              <div className="admin-status-cell">
+                <StatusSelect
+                  value={row.status}
+                  options={["active", "suspended"]}
+                  onChange={(next) =>
+                    void changeStatus(row.id, next as Enums["account_status"]).catch((caught: unknown) =>
+                      window.alert(messageOf(caught)),
+                    )
+                  }
+                />
+                {busyId === row.id && <span className="admin-cell-hint">Saving…</span>}
+              </div>
             ),
           },
           { label: "Joined", render: (row) => formatDate(row.created_at) },
           {
             label: "Actions",
             render: (row) => (
-              <button className="admin-button admin-button-quiet" type="button" onClick={() => setEditing(row)}>
-                Edit
-              </button>
+              <div className="admin-row-actions">
+                <button
+                  className="admin-button admin-button-quiet"
+                  type="button"
+                  disabled={busyId === row.id}
+                  onClick={() => setEditing(row)}
+                >
+                  Edit
+                </button>
+                <button
+                  className="admin-button admin-button-danger"
+                  type="button"
+                  disabled={busyId === row.id}
+                  onClick={() => void remove(row).catch((caught: unknown) => window.alert(messageOf(caught)))}
+                >
+                  Delete
+                </button>
+              </div>
             ),
           },
         ]}
       />
       {editing && (
         <EditModal
-          title="Edit customer"
+          title="Edit customer status"
           initial={editing}
-          fields={[
-            { key: "full_name", label: "Full name" },
-            { key: "email", label: "Email" },
-            { key: "status", label: "Status", type: "select", options: ["active", "suspended"] },
-          ]}
+          fields={[{ key: "status", label: "Status", type: "select", options: ["active", "suspended"] }]}
           onClose={() => setEditing(null)}
           onSave={async (values) => {
-            await api.updateProfileStatus(editing.id, values.status as Enums["account_status"]);
-            reload();
+            await changeStatus(editing.id, values.status as Enums["account_status"]);
           }}
         />
       )}

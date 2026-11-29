@@ -339,10 +339,11 @@ function EventGrid({
   return (
     <div className="page-event-grid">
       {events.map((event) => (
-        <article className="page-event-card" key={event.id}>
+        <article className={`page-event-card${event.isCancelled ? " is-cancelled" : ""}`} key={event.id}>
           <img src={event.image} alt={event.imageAlt} loading="lazy" />
           <div className="page-event-body">
             <span className="page-event-tag">{event.category}</span>
+            {event.isCancelled && <span className="event-cancelled-badge">Cancelled</span>}
             <h2>{event.title}</h2>
             <p className="page-event-meta">
               {event.date} · {event.venue}

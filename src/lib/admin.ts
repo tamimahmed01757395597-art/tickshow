@@ -470,7 +470,16 @@ export async function updateProfileStatus(
   id: string,
   status: Enums["account_status"],
 ): Promise<void> {
-  const { error } = await requireSupabase().from("profiles").update({ status }).eq("id", id);
+  const { error } = await requireSupabase().rpc("admin_set_account_status", {
+    p_user_id: id,
+    p_status: status,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Permanently removes a customer account while preserving anonymized orders. */
+export async function deleteUser(id: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("admin_delete_user", { p_user_id: id });
   if (error) throw new Error(error.message);
 }
 

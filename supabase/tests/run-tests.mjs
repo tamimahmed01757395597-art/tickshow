@@ -1822,6 +1822,169 @@ async function testAdminAccessGuard() {
   });
 }
 
+async function testAdminUserManagementAndCancellation() {
+  console.log("\n[11] Admin user management and cancelled-show propagation");
+
+  const removable = id(120);
+  const removableOrder = id(420);
+  // handle_new_user() creates the profile automatically.
+  await q("INSERT INTO auth.users (id, email) VALUES ($1, $2)", [
+    removable,
+    "delete-target@tickshow.test",
+  ]);
+  await q(
+    `INSERT INTO public.orders (id, customer_id, event_id, status, currency,
+       subtotal_amount, total_amount, buyer_name, buyer_email, paid_at)
+     VALUES ($1, $2, $3, 'paid', 'BDT', 500, 500, 'Delete Target', $4, now())`,
+    [removableOrder, removable, EVENT.publicA, "delete-target@tickshow.test"],
+  );
+
+  for (const [label, userId, email] of [
+    ["anonymous callers", null, null],
+    ["customers", USER.customerB, "customer-b@tickshow.test"],
+    ["staff", USER.staff, "staff@tickshow.test"],
+  ]) {
+    const context =
+      label === "anonymous callers" ? asAnon : (fn) => asAuth(userId, email, fn);
+    await context(async () => {
+      await expectError(
+        `${label} cannot change account status`,
+        "SELECT public.admin_set_account_status($1, 'suspended'::public.account_status)",
+        [removable],
+      );
+      await expectError(
+        `${label} cannot delete users`,
+        "SELECT public.admin_delete_user($1)",
+        [removable],
+      );
+    });
+  }
+
+  await asAuth(USER.admin, "admin@tickshow.test", async () => {
+    await q("SELECT public.admin_set_account_status($1, 'suspended'::public.account_status)", [
+      USER.customerB,
+    ]);
+    const suspended = await q("SELECT status FROM public.profiles WHERE id = $1", [USER.customerB]);
+    ok("admin can suspend a customer", suspended.rows[0]?.status === "suspended");
+
+    await q("SELECT public.admin_set_account_status($1, 'active'::public.account_status)", [
+      USER.customerB,
+    ]);
+    const active = await q("SELECT status FROM public.profiles WHERE id = $1", [USER.customerB]);
+    ok("admin can reactivate a customer", active.rows[0]?.status === "active");
+
+    await expectError(
+      "admins cannot suspend themselves",
+      "SELECT public.admin_set_account_status($1, 'suspended'::public.account_status)",
+      [USER.admin],
+    );
+    await expectError(
+      "admins cannot delete themselves",
+      "SELECT public.admin_delete_user($1)",
+      [USER.admin],
+    );
+    await q("SELECT public.admin_delete_user($1)", [removable]);
+  });
+
+  const removedAuth = await count("SELECT count(*) FROM auth.users WHERE id = $1", [removable]);
+  const removedProfile = await count("SELECT count(*) FROM public.profiles WHERE id = $1", [removable]);
+  ok(
+    "admin deletion removes the auth user and profile",
+    removedAuth === 0 && removedProfile === 0,
+    JSON.stringify({ removedAuth, removedProfile }),
+  );
+
+  const retainedOrder = await q(
+    "SELECT customer_id, buyer_name, buyer_email, buyer_phone, total_amount FROM public.orders WHERE id = $1",
+    [removableOrder],
+  );
+  ok(
+    "admin deletion preserves and anonymizes the customer's paid order",
+    retainedOrder.rows[0]?.customer_id === null &&
+      retainedOrder.rows[0]?.buyer_name === "Deleted account" &&
+      retainedOrder.rows[0]?.buyer_email === `deleted+${removableOrder}@example.invalid` &&
+      retainedOrder.rows[0]?.buyer_phone === null &&
+      Number(retainedOrder.rows[0]?.total_amount) === 500,
+    JSON.stringify(retainedOrder.rows[0]),
+  );
+
+  const showcase = await q(
+    `INSERT INTO public.storefront_events (
+       slug, title, category, date_label, date_value, organizer_name,
+       starts_at, ends_at, capacity, price_amount
+     ) VALUES (
+       'cancellation-test', 'Cancellation Test Event', 'Concerts & Music',
+       'Test date', CURRENT_DATE + 10, 'Test Organizer',
+       now() + interval '10 days', now() + interval '11 days', 40, 500
+     )
+     RETURNING normalized_event_id`,
+  );
+  const catalogId = showcase.rows[0]?.normalized_event_id;
+
+  await asAuth(USER.admin, "admin@tickshow.test", async () => {
+    await q(
+      `UPDATE public.events
+          SET status = 'cancelled', cancelled_at = now(), cancellation_reason = 'Test cancellation'
+        WHERE id = $1`,
+      [catalogId],
+    );
+    const cancelled = await q(
+      "SELECT is_cancelled FROM public.storefront_events WHERE normalized_event_id = $1",
+      [catalogId],
+    );
+    ok(
+      "cancelling a catalog event marks its storefront show cancelled",
+      cancelled.rows[0]?.is_cancelled === true,
+    );
+
+    await q(
+      `UPDATE public.events
+          SET status = 'published', cancelled_at = NULL, cancellation_reason = NULL,
+              published_at = coalesce(published_at, now()),
+              approval_status = 'approved', approved_at = coalesce(approved_at, now())
+        WHERE id = $1`,
+      [catalogId],
+    );
+    const reopened = await q(
+      "SELECT is_cancelled FROM public.storefront_events WHERE normalized_event_id = $1",
+      [catalogId],
+    );
+    ok(
+      "reopening an event clears the cancelled storefront state",
+      reopened.rows[0]?.is_cancelled === false,
+    );
+
+    await q(`UPDATE public.events SET status = 'rejected' WHERE id = $1`, [catalogId]);
+    const statusRejected = await q(
+      "SELECT is_cancelled FROM public.storefront_events WHERE normalized_event_id = $1",
+      [catalogId],
+    );
+    ok(
+      "rejected event status marks its storefront show cancelled",
+      statusRejected.rows[0]?.is_cancelled === true,
+    );
+
+    await q(
+      `UPDATE public.events
+          SET status = 'published', published_at = coalesce(published_at, now())
+        WHERE id = $1`,
+      [catalogId],
+    );
+    await q(
+      `UPDATE public.events SET approval_status = 'rejected', approved_at = NULL WHERE id = $1`,
+      [catalogId],
+    );
+    const approvalRejected = await q(
+      "SELECT is_cancelled FROM public.storefront_events WHERE normalized_event_id = $1",
+      [catalogId],
+    );
+    ok(
+      "rejected event approval marks its storefront show cancelled",
+      approvalRejected.rows[0]?.is_cancelled === true,
+    );
+  });
+}
+
 async function run() {
   console.log("TickShow database validation (PGlite in-memory PostgreSQL)");
   await applyShims();
@@ -1837,6 +2000,7 @@ async function run() {
   await testStripeCheckoutAndWebhooks();
   await testAccountDeletion();
   await testAdminAccessGuard();
+  await testAdminUserManagementAndCancellation();
 
   console.log(`\nRESULT: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;

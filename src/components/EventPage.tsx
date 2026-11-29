@@ -11,11 +11,13 @@ export default function EventPage({
   isPast: boolean;
 }) {
   useEffect(() => {
-    document.title = `${event.title} | TickShow`;
+    document.title = `${event.title}${event.isCancelled ? " (Cancelled)" : ""} | TickShow`;
     return () => {
       document.title = "TickShow";
     };
-  }, [event.title]);
+  }, [event.title, event.isCancelled]);
+
+  const isCancelled = Boolean(event.isCancelled);
 
   return (
     <div className="footer-page event-page">
@@ -31,9 +33,15 @@ export default function EventPage({
           <header className="event-page-header">
             <p className="section-kicker">
               {event.category} <span aria-hidden="true">·</span>{" "}
-              {isPast ? "Past event" : event.status}
+              {isCancelled ? "Cancelled show" : isPast ? "Past event" : event.status}
             </p>
             <h1>{event.title}</h1>
+            {isCancelled && (
+              <div className="event-cancelled-banner" role="alert">
+                <strong>THIS SHOW IS CANCELLED</strong>
+                <span>Tickets are no longer on sale. Please check other TickShow events.</span>
+              </div>
+            )}
             <p className="event-page-lede">{event.about}</p>
           </header>
 
@@ -57,9 +65,11 @@ export default function EventPage({
               </section>
 
               <p className="event-page-note">
-                {isPast
-                  ? "This event has finished and is kept in the TickShow archive."
-                  : "Tickets are sold through Stripe TEST MODE. Use a Stripe test card; no real money is charged."}
+                {isCancelled
+                  ? "This show was cancelled by TickShow. Any paid orders are handled separately through the account page."
+                  : isPast
+                    ? "This event has finished and is kept in the TickShow archive."
+                    : "Tickets are sold through Stripe TEST MODE. Use a Stripe test card; no real money is charged."}
               </p>
             </div>
 
@@ -93,7 +103,7 @@ export default function EventPage({
                   <dd>{event.status}</dd>
                 </div>
               </dl>
-              {isPast ? (
+              {isCancelled || isPast ? (
                 <a className="button button-primary event-facts-cta" href="#/events">
                   See upcoming events <Icon name="arrowRight" size={18} />
                 </a>
@@ -105,7 +115,9 @@ export default function EventPage({
                   Get tickets <Icon name="arrowRight" size={18} />
                 </a>
               )}
-              {isPast ? (
+              {isCancelled ? (
+                <p className="event-facts-note">This show is cancelled, so tickets are no longer available.</p>
+              ) : isPast ? (
                 <p className="event-facts-note">
                   This event has finished, so tickets are no longer on sale.
                 </p>

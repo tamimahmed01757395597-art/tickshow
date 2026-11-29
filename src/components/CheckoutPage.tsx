@@ -26,6 +26,7 @@ export default function CheckoutPage({
     };
   }, [event.title]);
 
+  const isCancelled = Boolean(event.isCancelled);
   const total = event.price * quantity;
 
   const handleSubmit = async (formEvent: FormEvent<HTMLFormElement>) => {
@@ -71,7 +72,24 @@ export default function CheckoutPage({
             </p>
           </header>
 
-          {isPast ? (
+          {isCancelled ? (
+            <div className="checkout-closed checkout-cancelled">
+              <p className="checkout-closed-kicker">Cancelled show</p>
+              <h2>This show has been cancelled</h2>
+              <p>
+                Tickets for {event.title} are no longer on sale. Browse other TickShow events for
+                available shows.
+              </p>
+              <div className="checkout-closed-actions">
+                <a className="button button-primary" href={`#/event/${event.id}`}>
+                  Back to event
+                </a>
+                <a className="button button-dark" href="#/events">
+                  See upcoming events
+                </a>
+              </div>
+            </div>
+          ) : isPast ? (
             <div className="checkout-closed">
               <p className="checkout-closed-kicker">Sales closed</p>
               <h2>This event has already happened</h2>
