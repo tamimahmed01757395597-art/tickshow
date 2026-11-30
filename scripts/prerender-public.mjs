@@ -10,6 +10,10 @@ const ORIGIN = new URL(rawSiteUrl).origin;
 
 const OG_IMAGE = "/og-image.jpg";
 
+function formatTicketPrice(amount) {
+  return Number(amount) === 0 ? "Free" : `৳${Number(amount).toLocaleString("en-US")}`;
+}
+
 const NAV = [
   ["/", "Home"],
   ["/events", "Explore events"],
@@ -20,12 +24,12 @@ const NAV = [
 
 const FAQ = [
   {
-    q: "How do I buy tickets on TickShow?",
-    a: "Find an event, open its page, and choose Get tickets. You will be asked to sign in before checkout.",
+    q: "How do I get tickets on TickShow?",
+    a: "Find an event, open its page, and choose Get tickets for paid events or Register free for free events. You will be asked to sign in first.",
   },
   {
-    q: "Where do I find my tickets after paying?",
-    a: "Paid tickets appear in your account under Orders & tickets, and the ticket email contains a private ticket link.",
+    q: "Where do I find my tickets after registration or payment?",
+    a: "Tickets appear in your account under Orders & tickets, and the ticket email contains a private ticket link.",
   },
   {
     q: "Which areas does TickShow cover?",
@@ -44,7 +48,7 @@ const PAGES = [
       "TickShow helps people in Manikganj and Dhaka discover live music, sports, festivals, theatre, workshops and other events, then book tickets in one place.",
     sections: [
       ["Upcoming events", "Browse the current lineup and open an event for dates, venue and ticket details.", "/events"],
-      ["How it works", "Discover an event, sign in, choose your tickets and complete checkout.", "/how-it-works"],
+      ["How it works", "Discover an event, sign in, then check out for paid events or register for free events.", "/how-it-works"],
       ["About TickShow", "TickShow is a local event discovery and ticketing site for Manikganj and Dhaka.", "/about"],
     ],
     schema: ["WebSite"],
@@ -97,8 +101,8 @@ const PAGES = [
     intro: "Three steps from finding something to doing it.",
     sections: [
       ["Discover", "Browse events by date or category.", "/events"],
-      ["Book", "Sign in, choose your tickets and complete checkout.", "/events"],
-      ["Attend", "Find your tickets in your account and bring them to the event.", "/support"],
+      ["Book or register", "Sign in, choose your tickets, then check out or register for a free event.", "/events"],
+      ["Attend", "Find your emailed ticket in your account and bring it to the event.", "/support"],
     ],
   },
   {
@@ -276,14 +280,23 @@ function renderEvent(event) {
   const title = event.title ?? "Event";
   const description = String(event.about ?? "").trim() || `${title} tickets and event details on TickShow.`;
   const crumbs = breadcrumbs(`/event/${event.slug}`);
-  const facts = [event.date_label, event.venue, event.city].filter(Boolean).map(esc).join(" · ");
+  const ticketPrice = formatTicketPrice(event.price_amount);
+  const facts = [event.date_label, event.venue, event.city, ticketPrice]
+    .filter(Boolean)
+    .map(esc)
+    .join(" · ");
   const image = event.image_url
     ? `<img src="${esc(event.image_url)}" alt="${esc(event.image_alt || `${title} event poster`)}" width="1200" height="675" />`
     : "";
 
+  const ticketHeading = Number(event.price_amount) === 0 ? "Register free" : "Get tickets";
+  const ticketCopy =
+    Number(event.price_amount) === 0
+      ? "Open the event on TickShow to register. Your free ticket is emailed after registration."
+      : "Open the event on TickShow to see ticket availability and complete checkout.";
   const body = `<nav class="seo-breadcrumb" aria-label="Breadcrumb">${crumbs
     .map((c, i) => `${i ? " › " : ""}${i === crumbs.length - 1 ? esc(c.name) : `<a href="${esc(c.url)}">${esc(c.name)}</a>`}`)
-    .join("")}</nav><h1>${esc(title)}</h1>${image}${facts ? `<p class="seo-facts">${facts}</p>` : ""}<p class="seo-intro">${esc(description)}</p><section><h2>Get tickets</h2><p>Open the event on TickShow to see ticket availability and complete checkout.</p><p><a href="/events">Browse all events</a></p></section>`;
+    .join("")}</nav><h1>${esc(title)}</h1>${image}${facts ? `<p class="seo-facts">${facts}</p>` : ""}<p class="seo-intro">${esc(description)}</p><section><h2>${ticketHeading}</h2><p>${ticketCopy}</p><p><a href="/events">Browse all events</a></p></section>`;
 
   const eventSchema = {
     "@type": "Event",
@@ -293,6 +306,7 @@ function renderEvent(event) {
   };
   if (event.image_url) eventSchema.image = event.image_url;
   if (event.date_value) eventSchema.startDate = event.date_value;
+  eventSchema.isAccessibleForFree = Number(event.price_amount) === 0;
   if (event.venue || event.city) {
     eventSchema.location = { "@type": "Place", name: event.venue || event.city, address: event.city || undefined };
   }

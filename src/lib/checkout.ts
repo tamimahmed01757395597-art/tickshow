@@ -4,7 +4,7 @@ import { requireSupabase } from "./supabase";
 
 const checkoutInput = z.object({
   eventSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  quantity: z.number().int().min(1).max(8),
+  quantity: z.number().int().min(1),
   buyerName: z.string().trim().min(1).max(160),
   buyerPhone: z.string().trim().min(7).max(32),
 });

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { TickShowEvent } from "../data/events";
+import { formatTicketPrice } from "../data/bookings";
 import { optimizedImageUrl, responsiveImageSrcSet } from "../lib/images";
 import Brand from "./Brand";
 import { Icon } from "./Icon";
@@ -44,7 +45,8 @@ export default function EventPage({
                 </a>
               ) : (
                 <a className="button button-primary" href={`#/checkout/${event.id}`}>
-                  Get tickets <Icon name="arrowRight" size={18} />
+                  {event.price === 0 ? "Register free" : "Get tickets"}{" "}
+                  <Icon name="arrowRight" size={18} />
                 </a>
               )}
               <a className="button button-ghost" href="/events">
@@ -120,7 +122,7 @@ export default function EventPage({
                 </div>
                 <div>
                   <dt>{isPast ? "Ticket price was" : "Tickets from"}</dt>
-                  <dd className="event-facts-price">৳{event.price}</dd>
+                  <dd className="event-facts-price">{formatTicketPrice(event.price)}</dd>
                 </div>
                 <div>
                   <dt>Status</dt>
@@ -136,7 +138,8 @@ export default function EventPage({
                   className="button button-primary event-facts-cta"
                   href={`#/checkout/${event.id}`}
                 >
-                  Get tickets <Icon name="arrowRight" size={18} />
+                  {event.price === 0 ? "Register free" : "Get tickets"}{" "}
+                  <Icon name="arrowRight" size={18} />
                 </a>
               )}
               {isCancelled ? (
@@ -147,7 +150,7 @@ export default function EventPage({
                 </p>
               ) : (
                 <p className="event-facts-note">
-                  {`৳${event.price.toLocaleString("en-US")} per ticket · account required · up to 8 per booking`}
+                  {`${formatTicketPrice(event.price)} per ticket · account required · up to ${event.maxPerOrder} per booking`}
                 </p>
               )}
             </aside>

@@ -28,6 +28,7 @@ export default function CheckoutPage({
   }, [event.title]);
 
   const isCancelled = Boolean(event.isCancelled);
+  const maxTickets = event.maxPerOrder || MAX_TICKETS_PER_ORDER;
   const total = event.price * quantity;
 
   const handleSubmit = async (formEvent: FormEvent<HTMLFormElement>) => {
@@ -137,10 +138,8 @@ export default function CheckoutPage({
                         className="ticket-qty-button"
                         type="button"
                         aria-label="Add one ticket"
-                        disabled={quantity === MAX_TICKETS_PER_ORDER}
-                        onClick={() =>
-                          setQuantity((count) => Math.min(MAX_TICKETS_PER_ORDER, count + 1))
-                        }
+                        disabled={quantity === maxTickets}
+                        onClick={() => setQuantity((count) => Math.min(maxTickets, count + 1))}
                       >
                         <Icon name="plus" size={18} />
                       </button>
@@ -150,8 +149,8 @@ export default function CheckoutPage({
                     </p>
                   </div>
                   <p className="checkout-hint">
-                    Up to {MAX_TICKETS_PER_ORDER} tickets per order. Each represents
-                    general admission for {event.venue}.
+                    Up to {maxTickets} {maxTickets === 1 ? "ticket" : "tickets"} per order. Each
+                    represents general admission for {event.venue}.
                   </p>
                 </section>
 

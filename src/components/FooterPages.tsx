@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { EVENT_CATEGORIES } from "../data/events";
 import type { TickShowEvent } from "../data/events";
+import { formatTicketPrice } from "../data/bookings";
 import Brand from "./Brand";
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
@@ -101,7 +102,7 @@ const INFO_PAGES: Record<
       {
         heading: "Payments",
         paragraphs: [
-          "TickShow currently runs Stripe in TEST MODE. Checkout uses Stripe test credentials, so no real money is charged. Orders, payments and tickets are recorded in the TickShow database and tickets are issued only after a verified payment event.",
+          "TickShow currently runs Stripe in TEST MODE for paid events, so no real money is charged. Free events show a zero price and need registration only. Orders, payments and tickets are recorded in the TickShow database; paid tickets are issued after a verified payment event and free tickets after a verified registration.",
         ],
       },
       {
@@ -237,7 +238,7 @@ const INFO_PAGES: Record<
       {
         heading: "Event details",
         paragraphs: [
-          "Select any event card to open its own page with the lineup, date, venue, price and status. Sign in or create an account to continue to secure checkout.",
+          "Select any event card to open its own page with the lineup, date, venue, price and status. Sign in or create an account, then use secure checkout for paid events or register for free events. Your ticket is emailed after it is issued.",
         ],
       },
       {
@@ -394,7 +395,7 @@ function EventGrid({
               {event.date} · {event.venue}
             </p>
             <div className="page-event-foot">
-              <strong>৳{event.price}</strong>
+              <strong>{formatTicketPrice(event.price)}</strong>
               <button type="button" onClick={() => onOpenEvent(event)}>
                 Details <Icon name="arrowRight" size={16} />
               </button>

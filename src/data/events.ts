@@ -24,6 +24,8 @@ export type TickShowEvent = {
   location: string;
   city: string;
   price: number;
+  /** Admin-configured cap for one booking; used by both paid and free events. */
+  maxPerOrder: number;
   status: string;
   /** Set when an administrator cancels or rejects the linked catalog event. */
   isCancelled?: boolean;

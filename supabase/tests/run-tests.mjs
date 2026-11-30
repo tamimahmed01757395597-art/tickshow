@@ -1796,8 +1796,152 @@ async function testStripeCheckoutAndWebhooks() {
   });
 }
 
+async function testFreeEventRegistration() {
+  console.log("\n[9] Free event registration and admin booking limits");
+  const freeTicketType = id(302);
+  let freeOrderId = "";
+
+  await asService(async () => {
+    await q(
+      `UPDATE public.events
+          SET status = 'published', approval_status = 'approved',
+              approved_at = now(), published_at = now(), cancelled_at = NULL
+        WHERE id = $1`,
+      [EVENT.publicB],
+    );
+    await q(
+      `INSERT INTO public.ticket_types (
+         id, event_id, name, price_amount, currency, quantity_total, max_per_order,
+         sales_start_at, sales_end_at
+       ) VALUES (
+         $1, $2, 'General Admission', 0, 'BDT', 5, 2,
+         now() - interval '1 hour', now() + interval '10 days'
+       )`,
+      [freeTicketType, EVENT.publicB],
+    );
+    await q(
+      `INSERT INTO public.storefront_events (
+         slug, title, category, date_label, date_value, organizer_name,
+         price_amount, currency, event_group, is_visible, starts_at, ends_at,
+         capacity, max_per_order, normalized_event_id
+       ) VALUES (
+         'free-test-event', 'Free Registration Test Event', 'Concerts & Music',
+         'Test date', CURRENT_DATE + 10, 'Free Test Organizer',
+         0, 'BDT', 'upcoming', true,
+         now() + interval '10 days', now() + interval '11 days', 5, 2, $1
+       )`,
+      [EVENT.publicB],
+    );
+    const synced = await q(
+      `SELECT showcase.max_per_order AS showcase_limit, ticket_type.max_per_order AS ticket_limit
+         FROM public.storefront_events showcase
+         JOIN public.ticket_types ticket_type
+           ON ticket_type.event_id = showcase.normalized_event_id
+          AND ticket_type.name = 'General Admission'
+        WHERE showcase.slug = 'free-test-event'`,
+    );
+    ok(
+      "admin booking limit syncs from the showcase to the ticket type",
+      Number(synced.rows[0]?.showcase_limit) === 2 &&
+        Number(synced.rows[0]?.ticket_limit) === 2,
+      JSON.stringify(synced.rows[0]),
+    );
+  });
+
+  await asAuth(USER.customerB, "customer-b@tickshow.test", async () => {
+    await expectError(
+      "browser clients cannot create free registration orders",
+      `SELECT * FROM public.create_free_registration_order(
+        'free-test-event', 1, 'Free Buyer', 'customer-b@tickshow.test', '01234567890', $1
+      )`,
+      [USER.customerB],
+    );
+  });
+
+  await asServiceAs(USER.customerB, "customer-b@tickshow.test", async () => {
+    const created = await q(
+      `SELECT * FROM public.create_free_registration_order(
+        'free-test-event', 2, 'Free Buyer', 'customer-b@tickshow.test', '01234567890', $1
+      )`,
+      [USER.customerB],
+    );
+    freeOrderId = created.rows[0]?.order_id;
+    ok(
+      "free registration returns an order reference",
+      Boolean(freeOrderId) && String(created.rows[0]?.order_number).startsWith("TS-"),
+      JSON.stringify(created.rows[0]),
+    );
+
+    await expectError(
+      "free registration respects the admin booking limit",
+      `SELECT * FROM public.create_free_registration_order(
+        'free-test-event', 3, 'Free Buyer', 'customer-b@tickshow.test', '01234567890', $1
+      )`,
+      [USER.customerB],
+    );
+    await expectError(
+      "paid events cannot be registered as free",
+      `SELECT * FROM public.create_free_registration_order(
+        'stripe-test-event', 1, 'Free Buyer', 'customer-b@tickshow.test', '01234567890', $1
+      )`,
+      [USER.customerB],
+    );
+  });
+
+  await asService(async () => {
+    const state = await q(
+      `SELECT o.status AS order_status, o.total_amount,
+              p.status AS payment_status, p.provider, p.verified_at,
+              r.status AS reservation_status,
+              (SELECT count(*) FROM public.tickets t WHERE t.order_id = o.id)::int AS ticket_count
+         FROM public.orders o
+         JOIN public.payments p ON p.order_id = o.id
+         JOIN public.ticket_inventory_reservations r ON r.order_id = o.id
+        WHERE o.id = $1`,
+      [freeOrderId],
+    );
+    const row = state.rows[0];
+    ok(
+      "free registration creates a verified zero-total order with real tickets",
+      row?.order_status === "paid" &&
+        Number(row?.total_amount) === 0 &&
+        row?.payment_status === "succeeded" &&
+        row?.provider === "free" &&
+        Boolean(row?.verified_at) &&
+        row?.reservation_status === "confirmed" &&
+        Number(row?.ticket_count) === 2,
+      JSON.stringify(row),
+    );
+
+    const verified = await q("SELECT public.is_verified_paid_order($1) AS paid", [freeOrderId]);
+    ok("free ticket orders pass the same verified-order guard", verified.rows[0]?.paid === true);
+
+    const inventory = await q(
+      "SELECT sold_quantity FROM public.ticket_inventory WHERE ticket_type_id = $1",
+      [freeTicketType],
+    );
+    ok(
+      "free registration consumes inventory",
+      Number(inventory.rows[0]?.sold_quantity) === 2,
+      JSON.stringify(inventory.rows[0]),
+    );
+
+    await q("UPDATE public.storefront_events SET max_per_order = 1 WHERE slug = 'stripe-test-event'");
+  });
+
+  await asServiceAs(USER.customerB, "customer-b@tickshow.test", async () => {
+    await expectError(
+      "paid checkout respects the admin booking limit",
+      `SELECT * FROM public.create_stripe_checkout_order(
+        'stripe-test-event', 2, 'Limited Buyer', 'customer-b@tickshow.test', '01234567890', $1
+      )`,
+      [USER.customerB],
+    );
+  });
+}
+
 async function testAccountDeletion() {
-  console.log("\n[9] Customer account deletion");
+  console.log("\n[10] Customer account deletion");
 
   await asAnon(async () => {
     await expectError(
@@ -1835,7 +1979,7 @@ async function testAccountDeletion() {
 }
 
 async function testAdminAccessGuard() {
-  console.log("\n[10] Hidden admin route server-side access guard");
+  console.log("\n[11] Hidden admin route server-side access guard");
 
   await asAnon(async () => {
     await expectError(
@@ -1873,7 +2017,7 @@ async function testAdminAccessGuard() {
 }
 
 async function testAdminUserManagementAndCancellation() {
-  console.log("\n[11] Admin user management and cancelled-show propagation");
+  console.log("\n[12] Admin user management and cancelled-show propagation");
 
   const removable = id(120);
   const removableOrder = id(420);
@@ -2036,7 +2180,7 @@ async function testAdminUserManagementAndCancellation() {
 }
 
 async function testPlatformSettings() {
-  console.log("\n[12] Platform settings administration");
+  console.log("\n[13] Platform settings administration");
 
   await asAnon(async () => {
     await expectError(
@@ -2126,6 +2270,7 @@ async function run() {
   await testStorefrontShowcase();
   await testStorefrontBookings();
   await testStripeCheckoutAndWebhooks();
+  await testFreeEventRegistration();
   await testAccountDeletion();
   await testAdminAccessGuard();
   await testAdminUserManagementAndCancellation();

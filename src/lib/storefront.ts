@@ -39,6 +39,7 @@ function mapRow(row: ShowcaseRow): StorefrontEvent {
     location: row.location ?? "",
     city: row.city ?? "",
     price: Number(row.price_amount),
+    maxPerOrder: Number(row.max_per_order ?? 8),
     status: row.is_cancelled ? "Cancelled" : row.status_label,
     isCancelled: row.is_cancelled,
     image: row.image_url ?? "",

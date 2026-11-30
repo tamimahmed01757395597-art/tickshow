@@ -13,7 +13,7 @@ import { bearerToken, requireStripeTestEnv } from "../_shared/stripe-env.ts";
 
 const bodySchema = z.object({
   eventSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  quantity: z.number().int().min(1).max(8),
+  quantity: z.number().int().min(1),
   buyerName: z.string().trim().min(1).max(160),
   buyerPhone: z.string().trim().min(7).max(32),
 });
@@ -38,7 +38,7 @@ function publicError(caught: unknown): { status: number; message: string } {
     return { status: 400, message: "Check the details you entered and try again." };
   }
   if (
-    /not enough|not available|not on sale|no payable|between 1 and 8|valid name|valid email|valid phone|sign in/i.test(
+    /not enough|not available|not on sale|no payable|up to|at least one|valid name|valid email|valid phone|sign in/i.test(
       message,
     )
   ) {

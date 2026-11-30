@@ -60,7 +60,9 @@ supabase/migrations/
   0033_custom_ticket_designs_and_paid_delivery.sql
    0034_paid_ticket_resend_reissue.sql
   0035_stripe_test_checkout_and_api_hardening.sql
+   0048_free_event_registration_and_admin_limits.sql
 supabase/functions/create-checkout-session/index.ts
+supabase/functions/register-free-event/index.ts
 supabase/functions/stripe-webhook/index.ts
 supabase/functions/_shared/http.ts
 supabase/functions/_shared/stripe-env.ts
@@ -88,7 +90,9 @@ All application tables use UUID primary keys, `timestamptz` timestamps, explicit
 
 `event_staff` provides explicit per-event staff assignments. `event_lineup_items` mirrors the existing frontend lineup structure. `storefront_events` supplies the public grid, event detail pages and coverflow carousel. An administrator enters the organizer name as plain text in the event editor; with start/end times and capacity, the showcase record creates a linked draft/pending catalog event and General Admission inventory. Editing the showcase record keeps its linked event and ticket inventory synchronized. Older showcase rows stay unlinked until those operational details are supplied. Removing a showcase row does not delete its normalized event.
 
-Checkout is created server-side. The browser calls `create-checkout-session`, which verifies the Supabase session and invokes the service-role `create_stripe_checkout_order` RPC. That RPC reads the current event price, reserves inventory, and creates a pending `orders`/`payments` pair. The browser never supplies a price. Stripe TEST MODE Checkout redirects back to a payment result page; a signed `stripe-webhook` event is the only path that marks the order paid and issues tickets.
+Checkout is created server-side. The browser calls `create-checkout-session`, which verifies the Supabase session and invokes the service-role `create_stripe_checkout_order` RPC. That RPC reads the current event price, reserves inventory, and creates a pending `orders`/`payments` pair. The browser never supplies a price. Stripe TEST MODE Checkout redirects back to a payment result page; a signed `stripe-webhook` event is the only path that marks a paid order paid and issues its tickets.
+
+An event with display price `0` is a free registration event. The browser calls `register-free-event`, which verifies the Supabase session and invokes the service-role `create_free_registration_order` RPC. That RPC rechecks price, visibility, inventory and the admin-configured booking limit, then creates a zero-total paid order, a verified `free` payment record and real tickets. It automatically requests the ticket PDF email through `send-storefront-ticket`; the dashboard and confirmation page can resend it. Free registrations never touch Stripe. The **Max tickets per booking** showcase field is synced to the linked General Admission ticket type and limits both free and paid orders.
 
 Legacy `storefront_bookings` rows remain in the database for authorized review/export only. Their RPCs are revoked from `anon` and `authenticated` in migration `0035`. They are not payments and cannot produce valid entry tickets.
 
@@ -121,8 +125,10 @@ Migration `0032` stores Contact and Booking support form submissions in a privat
 - Admin panel updates cannot change order amounts or ownership; database triggers enforce immutability.
 - Payment records and refunds remain read-only to clients; only trusted server/webhook code writes them.
 - Showcase edits synchronize linked catalog event details and General Admission inventory. They do not change normalized orders or payments.
-- Stripe TEST MODE only: live keys and `livemode: true` events are rejected; a signed webhook ledger is the source of truth for paid state.
-- Checkout orders are priced by the database, reserved in inventory by a service-role RPC, and never marked paid from a browser role.
+- Stripe TEST MODE only: live keys and `livemode: true` events are rejected; a signed webhook ledger is the source of truth for paid Stripe state.
+- Free events are zero-total, service-role-verified registrations; they never create Stripe sessions or rely on a payment webhook.
+- Checkout and registration orders are priced by the database, reserved in inventory by a service-role RPC, and never marked paid from a browser role.
+- `storefront_events.max_per_order` is the admin-controlled cap for one booking and is synced to `ticket_types.max_per_order`.
 - Legacy demo bookings are retained as private historical records but are service-role only and cannot verify as paid entry tickets.
 - Account deletion removes the auth account, profile, and profile-cascaded data. Historical normalized orders are retained for financial integrity with customer contact details anonymized.
 

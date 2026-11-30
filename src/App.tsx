@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { EventCategory, TickShowEvent } from "./data/events";
+import { formatTicketPrice } from "./data/bookings";
 import { useStorefrontEvents } from "./lib/storefront";
 import type { StorefrontEvent } from "./lib/storefront";
 import { usePublicPlatformSettings } from "./lib/platform-settings";
 import Brand from "./components/Brand";
 import CheckoutPage from "./components/CheckoutPage";
+import FreeRegistrationPage from "./components/FreeRegistrationPage";
 import CoverflowCarousel from "./components/CoverflowCarousel";
 import EventPage from "./components/EventPage";
 import OrderPage from "./components/OrderPage";
@@ -296,7 +298,7 @@ function EventsSection({
                     {event.date} <span aria-hidden="true">·</span> {event.venue}
                   </p>
                   <div className="page-event-foot">
-                    <strong>৳{event.price}</strong>
+                    <strong>{formatTicketPrice(event.price)}</strong>
                     <button type="button" onClick={() => onOpenEvent(event)}>
                       Details <Icon name="arrowRight" size={16} />
                     </button>
@@ -1423,7 +1425,11 @@ function App() {
     route.name === "event" && activeEvent && !activeEvent.isCancelled && !isPastEvent,
   );
   const stickyCtaHref = canBuyTickets && activeEvent ? `#/checkout/${activeEvent.id}` : "/events";
-  const stickyCtaLabel = canBuyTickets ? "Get tickets" : "Explore events";
+  const stickyCtaLabel = canBuyTickets
+    ? activeEvent?.price === 0
+      ? "Register free"
+      : "Get tickets"
+    : "Explore events";
 
   let pageContent;
   if (route.name === "home") {
@@ -1471,7 +1477,14 @@ function App() {
       authLoading ? (
         <LoadingState label="Checking your account…" />
       ) : user ? (
-        <CheckoutPage event={checkoutEvent} isPast={checkoutEvent.showcaseGroup === "past"} />
+        checkoutEvent.price === 0 ? (
+          <FreeRegistrationPage
+            event={checkoutEvent}
+            isPast={checkoutEvent.showcaseGroup === "past"}
+          />
+        ) : (
+          <CheckoutPage event={checkoutEvent} isPast={checkoutEvent.showcaseGroup === "past"} />
+        )
       ) : (
         <AccountRequiredPage next={`checkout/${checkoutEvent.id}`} />
       )

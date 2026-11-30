@@ -984,11 +984,22 @@ const SHOWCASE_FIELDS: EditField[] = [
     type: "number",
     hint: "Creates one General Admission ticket type with this inventory.",
   },
+  {
+    key: "max_per_order",
+    label: "Max tickets per booking",
+    type: "number",
+    hint: "How many tickets one person can buy or register at once. Cannot exceed capacity.",
+  },
   { key: "time_label", label: "Time label" },
   { key: "venue", label: "Venue" },
   { key: "location", label: "Location" },
   { key: "city", label: "City" },
-  { key: "price_amount", label: "Display price (BDT)", type: "number" },
+  {
+    key: "price_amount",
+    label: "Display price (BDT)",
+    type: "number",
+    hint: "Use 0 for a free registration event where the ticket is emailed after signup.",
+  },
   { key: "display_order", label: "List order", type: "number" },
   {
     key: "image_file",
@@ -1056,6 +1067,7 @@ function showcaseInitial(row: ShowcaseRecord | null): Record<string, unknown> {
     starts_at: toLocalDateTime(row?.starts_at),
     ends_at: toLocalDateTime(row?.ends_at),
     capacity: row?.capacity ?? "",
+    max_per_order: row?.max_per_order ?? 8,
     time_label: row?.time_label ?? "",
     venue: row?.venue ?? "",
     location: row?.location ?? "",
@@ -1121,6 +1133,13 @@ function showcaseValues(
   ) {
     throw new Error("Enter valid event times and a positive whole-number ticket capacity.");
   }
+  const maxPerOrder = numberOr("max_per_order");
+  if (!Number.isInteger(maxPerOrder) || maxPerOrder < 1) {
+    throw new Error("Enter a whole-number ticket limit of at least one.");
+  }
+  if (capacity !== null && maxPerOrder > capacity) {
+    throw new Error("The ticket limit cannot be greater than the ticket capacity.");
+  }
   return {
     title: values.title.trim(),
     slug: normalizeShowcaseSlug(values.slug),
@@ -1133,6 +1152,7 @@ function showcaseValues(
     starts_at: startsAt?.toISOString() ?? null,
     ends_at: endsAt?.toISOString() ?? null,
     capacity,
+    max_per_order: maxPerOrder,
     time_label: values.time_label || null,
     venue: values.venue || null,
     location: values.location || null,

@@ -3,6 +3,7 @@ import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import type { MotionValue } from "motion/react";
 import type { TickShowEvent } from "../data/events";
+import { formatTicketPrice } from "../data/bookings";
 import { optimizedImageUrl, responsiveImageSrcSet } from "../lib/images";
 
 type CoverflowCarouselProps = {
@@ -310,8 +311,8 @@ export default function CoverflowCarousel({
           </div>
           <div className="cf-caption-side">
             <p className="cf-price">
-              <span>From (BDT)</span>
-              <strong>৳{active.price}</strong>
+              <span>{active.price === 0 ? "Admission" : "From (BDT)"}</span>
+              <strong>{formatTicketPrice(active.price)}</strong>
             </p>
             <button className="cf-details" type="button" onClick={() => onOpenEvent(active)}>
               View details <Arrow direction="right" />

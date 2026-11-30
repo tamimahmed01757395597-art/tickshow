@@ -907,6 +907,7 @@ export type Database = {
           starts_at: string | null;
           ends_at: string | null;
           capacity: number | null;
+          max_per_order: number;
           ticket_design_style: string;
           ticket_design_image_path: string | null;
           ticket_design: Json;
@@ -942,6 +943,7 @@ export type Database = {
           starts_at?: string | null;
           ends_at?: string | null;
           capacity?: number | null;
+          max_per_order?: number;
           ticket_design_style?: string;
           ticket_design_image_path?: string | null;
           ticket_design?: Json;
@@ -977,6 +979,7 @@ export type Database = {
           starts_at?: string | null;
           ends_at?: string | null;
           capacity?: number | null;
+          max_per_order?: number;
           ticket_design_style?: string;
           ticket_design_image_path?: string | null;
           ticket_design?: Json;

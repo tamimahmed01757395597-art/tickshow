@@ -6,3 +6,7 @@ export const MAX_TICKETS_PER_ORDER = 8;
 export function formatTaka(amount: number) {
   return `৳${amount.toLocaleString("en-US")}`;
 }
+
+export function formatTicketPrice(amount: number) {
+  return amount === 0 ? "Free" : formatTaka(amount);
+}
