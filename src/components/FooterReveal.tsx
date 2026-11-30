@@ -525,6 +525,64 @@ function StyleSheet() {
           display: flex;
         }
       }
+
+      @media (min-width: 981px) {
+        #tickshow-footer-reveal .site-footer .page-wrap {
+          width: min(calc(100% - 56px), 1480px);
+          padding-block: 20px calc(20px + env(safe-area-inset-bottom, 0px));
+        }
+
+        #tickshow-footer-reveal .site-footer .footer-ticket {
+          border-radius: 28px;
+        }
+
+        #tickshow-footer-reveal .site-footer .ticket-header {
+          min-height: 52px;
+          padding-inline: 40px;
+          font-size: 12px;
+        }
+
+        #tickshow-footer-reveal .site-footer .ticket-body {
+          padding: 28px;
+        }
+
+        #tickshow-footer-reveal .site-footer .footer-main {
+          gap: 28px;
+          padding-bottom: 24px;
+        }
+
+        #tickshow-footer-reveal .site-footer .footer-brand-block p {
+          max-width: 360px;
+          margin-block: 12px;
+          font-size: 16px;
+        }
+
+        #tickshow-footer-reveal .site-footer .footer-link-column h2 {
+          margin-bottom: 6px;
+          font-size: 12px;
+        }
+
+        #tickshow-footer-reveal .site-footer .footer-link-column a,
+        #tickshow-footer-reveal .site-footer .footer-link-column button {
+          min-height: 44px;
+          font-size: 16px;
+        }
+
+        #tickshow-footer-reveal .site-footer .footer-bottom {
+          gap: 8px 16px;
+          padding-top: 20px;
+          font-size: 12px;
+        }
+
+        #tickshow-footer-reveal .site-footer .footer-bottom a {
+          min-height: 44px;
+        }
+
+        #tickshow-footer-reveal .site-footer .ticket-barcode {
+          width: 104px;
+          height: 26px;
+        }
+      }
     `}</style>
   );
 }

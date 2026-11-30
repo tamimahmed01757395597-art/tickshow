@@ -1525,36 +1525,78 @@ body.has-announcement .section-anchor {
 /* Desktop-only sizing. Phone and tablet (<=980px) keep the existing rules. */
 @media (min-width: 981px) {
   .site-footer {
-    padding-block: 36px calc(36px + env(safe-area-inset-bottom, 0px));
+    padding-block: 48px calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .site-footer .page-wrap {
+    width: min(calc(100% - 56px), 1480px);
+  }
+
+  .site-footer .footer-ticket {
+    border-radius: 28px;
+  }
+
+  .site-footer .footer-ticket::before,
+  .site-footer .footer-ticket::after {
+    top: 46px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .site-footer .footer-ticket::before {
+    left: -16px;
+  }
+
+  .site-footer .footer-ticket::after {
+    right: -16px;
   }
 
   .site-footer .ticket-header {
-    min-height: 43px;
-    padding-inline: 30px;
+    min-height: 52px;
+    padding-inline: 40px;
+    font-size: 12px;
   }
 
   .site-footer .ticket-body {
-    padding: 19px;
+    padding: 28px;
   }
 
   .site-footer .footer-main {
-    gap: 23px;
-    padding-bottom: 19px;
+    gap: 28px;
+    padding-bottom: 24px;
+  }
+
+  .site-footer .footer-brand-block p {
+    max-width: 360px;
+    margin-block: 12px;
+    font-size: 16px;
+  }
+
+  .site-footer .footer-link-column h2 {
+    margin-bottom: 6px;
+    font-size: 14px;
   }
 
   .site-footer .footer-link-column a,
   .site-footer .footer-link-column button,
   .site-footer .social-links a {
-    min-height: 38px;
+    min-height: 44px;
+    font-size: 15px;
   }
 
   .site-footer .footer-bottom {
-    padding-top: 14px;
+    gap: 8px 16px;
+    padding-top: 20px;
+    font-size: 14px;
+  }
+
+  .site-footer .footer-bottom a {
+    min-height: 44px;
   }
 
   .site-footer .ticket-barcode {
-    width: 86px;
-    height: 21px;
+    width: 104px;
+    height: 26px;
   }
 }
 
