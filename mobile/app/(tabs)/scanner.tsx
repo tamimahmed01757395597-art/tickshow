@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
+import { useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Eyebrow, Screen, Title, Body, colors } from "@/components/ui";
 import { fetchAssignedEvents, fetchScanHistory, readableError, scanTicket, type ScanResult } from "@/lib/organizer";
@@ -21,6 +23,7 @@ const OUTCOMES: Record<string, { title: string; message: string; color: string }
 };
 
 export default function ScannerScreen() {
+  const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
   const [selectedEventId, setSelectedEventId] = useState("");
   const [torch, setTorch] = useState(false);
@@ -117,9 +120,19 @@ export default function ScannerScreen() {
   return (
     <Screen style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 }}>
       <View style={styles.header}>
-        <View style={{ gap: 4 }}>
-          <Eyebrow>LIVE CHECK-IN</Eyebrow>
-          <Title style={{ fontSize: 22 }}>{currentEvent?.title ?? "Choose an event"}</Title>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Pressable
+            onPress={() => router.replace("/(tabs)")}
+            style={styles.closeButton}
+            accessibilityRole="button"
+            accessibilityLabel="Close scanner and return to dashboard"
+          >
+            <Ionicons name="close" size={22} color={colors.text} />
+          </Pressable>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Eyebrow>LIVE CHECK-IN</Eyebrow>
+            <Title numberOfLines={1} style={{ fontSize: 22 }}>{currentEvent?.title ?? "Choose an event"}</Title>
+          </View>
         </View>
         <Pressable onPress={() => setTorch((value) => !value)} style={styles.torch} accessibilityRole="button" accessibilityLabel={torch ? "Turn torch off" : "Turn torch on"}>
           <Text style={{ color: torch ? colors.lime : colors.text, fontSize: 13, fontWeight: "700" }}>{torch ? "Torch on" : "Torch"}</Text>
@@ -188,6 +201,7 @@ export default function ScannerScreen() {
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 18, paddingVertical: 13, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.background },
+  closeButton: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   torch: { minHeight: 40, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1, borderColor: colors.line, justifyContent: "center" },
   eventPicker: { flexDirection: "row", gap: 7, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: colors.background },
   eventPill: { maxWidth: 170, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, backgroundColor: colors.raised },

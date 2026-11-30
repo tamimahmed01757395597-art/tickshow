@@ -2,12 +2,22 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Eyebrow, Screen, Title, Body, colors } from "@/components/ui";
-import { fetchAssignedEvents, fetchEventStaff, readableError, searchEligibleStaff, setEventStaff } from "@/lib/organizer";
+import {
+  fetchAssignedEvents,
+  fetchEventStaff,
+  inviteEventStaff,
+  readableError,
+  searchEligibleStaff,
+  setEventStaff,
+} from "@/lib/organizer";
 
 export default function StaffScreen() {
   const [eventId, setEventId] = useState("");
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteNotice, setInviteNotice] = useState("");
+  const [inviteError, setInviteError] = useState("");
   const client = useQueryClient();
   const eventsQuery = useQuery({ queryKey: ["assigned-events"], queryFn: fetchAssignedEvents });
   const managedEvents = useMemo(() => (eventsQuery.data ?? []).filter((event) => event.can_manage_staff), [eventsQuery.data]);
@@ -33,6 +43,18 @@ export default function StaffScreen() {
       ]);
     },
     onError: () => setMessage("The server could not update this assignment. Check access and try again."),
+  });
+  const invitationMutation = useMutation({
+    mutationFn: (email: string) => inviteEventStaff(activeEventId, email),
+    onSuccess: (_result, email) => {
+      setInviteNotice(`Invitation sent to ${email}.`);
+      setInviteError("");
+      setInviteEmail("");
+    },
+    onError: (error) => {
+      setInviteNotice("");
+      setInviteError(error instanceof Error ? error.message : "The invitation could not be sent.");
+    },
   });
 
   if (eventsQuery.isLoading) return <Screen style={{ justifyContent: "center" }}><ActivityIndicator color={colors.lime} /></Screen>;
@@ -65,8 +87,39 @@ export default function StaffScreen() {
         </View>
       )}
       <Card>
+        <Title style={{ fontSize: 18 }}>Invite staff by email</Title>
+        <Body style={{ color: colors.muted }}>
+          Send a 7-day invitation for {managedEvents.find((event) => event.event_id === activeEventId)?.title ?? "this event"}.
+          Accepting it gives scanner access to this event only.
+        </Body>
+        <TextInput
+          value={inviteEmail}
+          onChangeText={(value) => {
+            setInviteEmail(value);
+            setInviteNotice("");
+            setInviteError("");
+          }}
+          placeholder="staff@example.com"
+          placeholderTextColor="#71796d"
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          style={inputStyle}
+          accessibilityLabel="Email address for event staff invitation"
+        />
+        <Button
+          label="Send invitation"
+          busy={invitationMutation.isPending}
+          disabled={!inviteEmail.trim() || invitationMutation.isPending}
+          onPress={() => invitationMutation.mutate(inviteEmail.trim())}
+        />
+        {!!inviteNotice && <Text accessibilityRole="alert" style={{ color: colors.lime }}>{inviteNotice}</Text>}
+        {!!inviteError && <Text accessibilityRole="alert" style={{ color: colors.warning }}>{inviteError}</Text>}
+      </Card>
+      <Card>
         <Title style={{ fontSize: 18 }}>Find an authorized scanner</Title>
-        <Body style={{ color: colors.muted }}>Only existing accounts that an administrator has enabled as scanner staff can be assigned.</Body>
+        <Body style={{ color: colors.muted }}>You can also assign an existing scanner account that an administrator has already authorized.</Body>
         <TextInput
           value={search}
           onChangeText={setSearch}

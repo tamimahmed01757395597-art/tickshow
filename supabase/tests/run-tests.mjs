@@ -427,13 +427,13 @@ async function testSchema() {
     `SELECT count(*) FROM information_schema.tables
      WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`,
   );
-  ok("all application tables created", tableCount === 29, `found ${tableCount}`);
+  ok("all application tables created", tableCount === 30, `found ${tableCount}`);
 
   const rlsCount = await count(
     `SELECT count(*) FROM pg_tables
      WHERE schemaname = 'public' AND rowsecurity = true`,
   );
-  ok("RLS enabled on all application tables", rlsCount === 29, `found ${rlsCount}`);
+  ok("RLS enabled on all application tables", rlsCount === 30, `found ${rlsCount}`);
   const designBucket = await q(
     "SELECT public FROM storage.buckets WHERE id = 'ticket-design-assets'",
   );
@@ -2248,6 +2248,8 @@ async function testOrganizerMobileApp() {
         [TICKET.b, "b".repeat(64)],
       );
     });
+    let staffInvitationId = "";
+    let cancellationInvitationId = "";
     await asAuth(USER.admin, "admin@tickshow.test", async () => {
       await q("SELECT public.admin_set_organizer_app_access($1, 'organizer', true)", [USER.userA]);
       await q("SELECT public.admin_set_organizer_app_access($1, 'organizer', true)", [USER.userB]);
@@ -2315,6 +2317,98 @@ async function testOrganizerMobileApp() {
           Number(summary.rows[0].tickets_sold) >= 1 &&
           !Object.keys(summary.rows[0]).some((key) => /revenue|amount|payment/i.test(key)),
         JSON.stringify(summary.rows[0]),
+      );
+      const invitation = await q(
+        "SELECT * FROM public.organizer_app_create_staff_invitation($1, $2, $3)",
+        [EVENT.publicA, " Customer-B@TickShow.Test ", "e".repeat(64)],
+      );
+      staffInvitationId = invitation.rows[0]?.invitation_id ?? "";
+      ok(
+        "event manager can create an event-scoped staff invitation",
+        Boolean(invitation.rows[0]?.event_title && staffInvitationId),
+        JSON.stringify(invitation.rows[0]),
+      );
+      const cleanupInvitation = await q(
+        "SELECT * FROM public.organizer_app_create_staff_invitation($1, $2, $3)",
+        [EVENT.publicA, "cancel-me@tickshow.test", "a".repeat(64)],
+      );
+      cancellationInvitationId = cleanupInvitation.rows[0]?.invitation_id ?? "";
+      await expectError(
+        "event manager cannot invite staff for an unassigned event",
+        "SELECT * FROM public.organizer_app_create_staff_invitation($1, $2, $3)",
+        [EVENT.publicB, "other-staff@tickshow.test", "f".repeat(64)],
+      );
+    });
+
+    await asService(async () => {
+      const savedInvitation = await q(
+        "SELECT event_id, invited_email FROM public.organizer_app_staff_invitations WHERE id = $1",
+        [staffInvitationId],
+      );
+      ok(
+        "staff invitation email is normalized and event scoped",
+        savedInvitation.rows[0]?.event_id === EVENT.publicA &&
+          savedInvitation.rows[0]?.invited_email === "customer-b@tickshow.test",
+        JSON.stringify(savedInvitation.rows[0]),
+      );
+    });
+
+    await asAuth(USER.customerA, "customer-a@tickshow.test", async () => {
+      await expectError(
+        "invitation token cannot be accepted by a different email account",
+        "SELECT public.organizer_app_accept_staff_invitation($1)",
+        ["e".repeat(64)],
+      );
+      await expectError(
+        "ordinary customer cannot create staff invitations",
+        "SELECT * FROM public.organizer_app_create_staff_invitation($1, $2, $3)",
+        [EVENT.publicA, "other-staff@tickshow.test", "f".repeat(64)],
+      );
+      await expectError(
+        "customer cannot cancel another user's staff invitation",
+        "SELECT public.organizer_app_cancel_staff_invitation($1)",
+        [cancellationInvitationId],
+      );
+    });
+
+    await asAuth(USER.userA, "user-a@tickshow.test", async () => {
+      await q("SELECT public.organizer_app_cancel_staff_invitation($1)", [cancellationInvitationId]);
+    });
+    await asService(async () => {
+      const cancelled = await q(
+        "SELECT status FROM public.organizer_app_staff_invitations WHERE id = $1",
+        [cancellationInvitationId],
+      );
+      ok("event manager can cancel a pending invitation", cancelled.rows[0]?.status === "revoked");
+    });
+
+    await asAuth(USER.customerB, "customer-b@tickshow.test", async () => {
+      const accepted = await q(
+        "SELECT public.organizer_app_accept_staff_invitation($1) AS event_title",
+        ["e".repeat(64)],
+      );
+      const context = await q("SELECT public.organizer_app_context() AS context");
+      const staffAssignments = await q(
+        "SELECT event_id, status FROM public.event_staff WHERE user_id = $1",
+        [USER.customerB],
+      );
+      ok(
+        "invitee acceptance grants scanner access only for the invited event",
+        Boolean(accepted.rows[0]?.event_title) &&
+          context.rows[0]?.context?.role === "scanner" &&
+          staffAssignments.rows.length === 1 &&
+          staffAssignments.rows[0]?.event_id === EVENT.publicA &&
+          staffAssignments.rows[0]?.status === "active",
+        JSON.stringify({
+          accepted: accepted.rows[0],
+          context: context.rows[0]?.context,
+          staffAssignments: staffAssignments.rows,
+        }),
+      );
+      await expectError(
+        "accepted invitation cannot be reused",
+        "SELECT public.organizer_app_accept_staff_invitation($1)",
+        ["e".repeat(64)],
       );
     });
 
