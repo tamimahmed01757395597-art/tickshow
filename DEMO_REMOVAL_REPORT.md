@@ -16,9 +16,9 @@ TickShow no longer presents a fake checkout. The browser flow now creates a real
 | Demo PDF banners/copy, admin demo metrics and showcase demo copy | Removed from `ticket-pdf.ts`, `AdminPanel.tsx`, `src/lib/admin.ts`, `FooterPages.tsx` and `EventPage.tsx`. |
 | Legacy demo RPC access | `create_storefront_booking`, `claim_storefront_ticket_email`, `finish_storefront_ticket_email`, `claim_storefront_ticket_assets`, `finish_storefront_ticket_assets`, `claim_storefront_ticket_download`, `verify_storefront_ticket_by_id` and `verify_storefront_ticket` were revoked from `PUBLIC`, `anon` and `authenticated` in migration `0035`. `service_role` access remains for controlled export/migration. |
 | `admin_set_order_status('paid')` | Explicitly rejected in the database. Admin clients cannot mint paid orders. |
-| Demo ticket verification | `verify_ticket_by_id` is paid-only, returns `is_demo = false`, and refunded orders no longer verify as paid. |
+| Demo ticket verification | `verify_ticket_by_id` is paid-only, no longer exposes `is_demo`, and refunded orders no longer verify as paid. Migration `0050` also removes demo wording from saved ticket designs. |
 
-The remaining literal `demo` references in application code are limited to explicit rejection/help copy: the ticket verification screen labels a preserved legacy record as invalid for entry, and the ticket-design preview states that preview codes are not valid tickets.
+Ticket PDFs, ticket emails and the public verification screen no longer display demo labels. Ticket design text is sanitized during normalization, and a configured sender name containing “demo” is replaced with `TickShow` before ticket email delivery.
 
 ## What was added
 

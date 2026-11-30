@@ -136,6 +136,10 @@ export function normalizeTicketDesign(value: unknown): TicketDesign {
     }
     return candidate;
   };
+  const ticketText = (key: string, fallback: string, limit: number) => {
+    const value = text(key, fallback, limit);
+    return /demo/i.test(value) ? fallback : value;
+  };
   const choice = <T extends string>(key: string, values: readonly T[], fallback: T): T => {
     const candidate = input[key] ?? fallback;
     if (typeof candidate !== "string" || !values.includes(candidate as T)) {
@@ -184,8 +188,8 @@ export function normalizeTicketDesign(value: unknown): TicketDesign {
     backgroundX: number("backgroundX", defaults.backgroundX, -210, 210),
     backgroundY: number("backgroundY", defaults.backgroundY, -296, 296),
     backgroundImagePath: path("backgroundImagePath"),
-    title: text("title", defaults.title, 120),
-    subtitle: text("subtitle", defaults.subtitle, 160),
+    title: ticketText("title", defaults.title, 120),
+    subtitle: ticketText("subtitle", defaults.subtitle, 160),
     fontSize: number("fontSize", defaults.fontSize, 12, 32),
     textAlign: choice("textAlign", ["left", "center", "right"], defaults.textAlign),
     showEventDate: boolean("showEventDate", defaults.showEventDate),
@@ -195,7 +199,7 @@ export function normalizeTicketDesign(value: unknown): TicketDesign {
     showBookingReference: boolean("showBookingReference", defaults.showBookingReference),
     qrPosition: choice("qrPosition", ["left", "center", "right"], defaults.qrPosition),
     qrSize: number("qrSize", defaults.qrSize, 22, 40),
-    footerText: text("footerText", defaults.footerText, 240),
+    footerText: ticketText("footerText", defaults.footerText, 240),
   };
 }
 

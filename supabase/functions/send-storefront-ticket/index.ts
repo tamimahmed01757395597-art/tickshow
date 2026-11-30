@@ -229,7 +229,8 @@ export default {
       const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
       const brevoApiKey = Deno.env.get("BREVO_API_KEY");
       const brevoFromEmail = Deno.env.get("BREVO_FROM_EMAIL")?.trim();
-      const brevoFromName = Deno.env.get("BREVO_FROM_NAME")?.trim() || "TickShow";
+      const configuredFromName = Deno.env.get("BREVO_FROM_NAME")?.trim() || "TickShow";
+      const brevoFromName = /demo/i.test(configuredFromName) ? "TickShow" : configuredFromName;
       if (
         !supabaseUrl || !anonKey || !serviceRoleKey || !brevoApiKey ||
         !brevoFromEmail || !siteUrl

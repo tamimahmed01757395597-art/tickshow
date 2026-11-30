@@ -758,7 +758,6 @@ function TicketVerificationPage({
     event_location: string | null;
     booking_reference: string;
     ticket_number: number;
-    is_demo: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -790,7 +789,6 @@ function TicketVerificationPage({
               ? result.booking_reference ?? reference ?? ""
               : reference ?? "",
             ticket_number: "ticket_number" in result ? result.ticket_number ?? 1 : 1,
-            is_demo: "is_demo" in result ? result.is_demo === true : false,
           });
         } else {
           setVerificationError(
@@ -820,13 +818,7 @@ function TicketVerificationPage({
           <div className="auth-card">
             <p className="auth-card-kicker">Ticket verification</p>
             <h1 id="ticket-verification-title">
-              {loading
-                ? "Checking ticket…"
-                : valid
-                  ? details?.is_demo
-                    ? "Legacy demo record"
-                    : "Valid ticket"
-                  : "Ticket not valid"}
+              {loading ? "Checking ticket…" : valid ? "Valid ticket" : "Ticket not valid"}
             </h1>
             {loading ? (
               <p className="auth-card-intro">Verifying the unique QR code…</p>
@@ -840,11 +832,6 @@ function TicketVerificationPage({
                     "Venue to be announced"}
                 </p>
                 <p><strong>Reference:</strong> {details.booking_reference}</p>
-                {details.is_demo && (
-                  <p className="auth-error" role="alert">
-                    This is a legacy demo record and is not valid for entry.
-                  </p>
-                )}
               </>
             ) : (
               <p className="auth-error" role="alert">

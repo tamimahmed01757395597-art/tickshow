@@ -1283,7 +1283,6 @@ export type Database = {
           booking_reference: string | null;
           ticket_number: number | null;
           already_checked_in: boolean;
-          is_demo: boolean;
         }[];
       };
       default_ticket_design: { Args: Record<string, never>; Returns: Json };

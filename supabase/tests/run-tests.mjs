@@ -577,14 +577,13 @@ async function testSchema() {
   );
   await asAnon(async () => {
     const paidTicket = await q(
-      "SELECT valid, ticket_number, is_demo FROM public.verify_ticket_by_id($1, $2)",
+      "SELECT valid, ticket_number FROM public.verify_ticket_by_id($1, $2)",
       [TICKET.paid, PAID_TICKET_TOKEN],
     );
     ok(
       "paid-ticket QR verification requires a verified payment",
       paidTicket.rows[0]?.valid === true &&
-        paidTicket.rows[0]?.ticket_number === 2 &&
-        paidTicket.rows[0]?.is_demo === false,
+        paidTicket.rows[0]?.ticket_number === 2,
       JSON.stringify(paidTicket.rows[0]),
     );
   });
@@ -1707,8 +1706,9 @@ async function testStripeCheckoutAndWebhooks() {
       [paidTicketId, STRIPE_TICKET_TOKEN],
     );
     ok(
-      "paid tickets verify as non-demo tickets only after webhook issuance",
-      verified.rows[0]?.valid === true && verified.rows[0]?.is_demo === false,
+      "paid tickets verify only after webhook issuance",
+      verified.rows[0]?.valid === true &&
+        !("is_demo" in (verified.rows[0] ?? {})),
       JSON.stringify(verified.rows[0]),
     );
   });
