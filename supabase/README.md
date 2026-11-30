@@ -310,24 +310,24 @@ Latest local validation results are recorded in the implementation handoff; mobi
 
 ## 10. Organizer mobile application
 
-The native Expo app lives in `mobile/`; it is not embedded in or served by the Vite website. It has no public signup flow. An administrator first grants an existing active account either **Organizer** or **Scanner staff** access from the website's **Staff & roles** section, then assigns event scope and organizer permissions there. Organizer managers can assign only existing accounts that an administrator has independently authorized as scanner staff. These mutations use role-checked RPCs and write to the existing append-only audit log.
+The native Expo app lives in `mobile/`; it is not embedded in or served by the Vite website. An administrator grants an existing active account **Organizer** access and event scope from the website's **Staff & roles** section. An event manager can then send a 7-day, event-scoped scanner invitation by email from the app. The invited person signs in or creates a TickShow account with that exact email and accepts the invite on the website; acceptance grants scanner access only for the invited event. Organizers may also assign scanner accounts already authorized by an administrator. All invitation and assignment mutations are role-checked and audited.
 
-Migration `0050_organizer_mobile_app.sql` adds the app access and organizer event-assignment tables, admin provisioning RPCs, server-calculated event summaries, scanner staff RPCs, and an atomic ticket check-in RPC. The scan RPC locks a ticket row, validates the SHA-256 QR token against the stored hash, checks the current account and event permissions, confirms paid/unrefunded eligibility, and records the check-in in the same transaction. The existing unique successful-check-in index remains the final duplicate guard. Every protected RPC reevaluates active app authorization and event scope. Revoking access disables app assignments and scanner assignments immediately. Event/order/payment/ticket/check-in history is never removed by those revocations; the existing admin account deletion/anonymization RPC preserves and anonymizes order records.
+Migration `0050_organizer_mobile_app.sql` adds the app access and organizer event-assignment tables, admin provisioning RPCs, server-calculated event summaries, scanner staff RPCs, and an atomic ticket check-in RPC. Migration `0051_organizer_staff_email_invites.sql` adds hashed, expiring invitations and acceptance RPCs. The invitation email is sent by the authenticated `invite-event-staff` Edge Function using the existing Brevo configuration; service-role credentials never enter the mobile app. The scan RPC locks a ticket row, validates the SHA-256 QR token against the stored hash, checks the current account and event permissions, confirms paid/unrefunded eligibility, and records the check-in in the same transaction. The existing unique successful-check-in index remains the final duplicate guard. Every protected RPC reevaluates active app authorization and event scope. Revoking access disables app assignments and scanner assignments immediately. Event/order/payment/ticket/check-in history is never removed by those revocations; the existing admin account deletion/anonymization RPC preserves and anonymizes order records.
 
-The dashboard RPCs expose ticket counts only; they do not return order totals, payment records or revenue. The app supports organizer and scanner role-specific navigation, event attendance/history, protected staff assignment, native Expo Camera QR scanning, SecureStore-backed Supabase sessions, password recovery, pull-to-refresh and access rechecks. It uses only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`; never place a service-role key in the mobile environment.
+The dashboard RPCs expose ticket counts only; they do not return order totals, payment records or revenue. The app supports organizer and scanner role-specific navigation, labeled icon tabs, event attendance/history, event-scoped staff invitations and assignments, native Expo Camera QR scanning, SecureStore-backed Supabase sessions, password recovery, pull-to-refresh and access rechecks. It uses only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`; never place a service-role key in the mobile environment.
 
 ### Mobile development
 
 ```powershell
-Copy-Item mobile\.env.example mobile\.env
-# Set the Supabase project URL and publishable/anon key in mobile\.env
+Copy-Item mobile\.env.example mobile\.env.local
+# Set the Supabase project URL and publishable/anon key in mobile\.env.local
 Set-Location mobile
 npm install
 npm run typecheck
-npm start
+npx expo start --tunnel --go
 ```
 
-Use the Expo Go development client only for flows supported by Expo Go; scan camera behavior and secure-storage session persistence should be checked on a physical Android device. The native camera permission is declared by the Expo Camera config plugin. Email/password login uses the existing Supabase Auth project; configure the `tickshoworganizer://reset-password` recovery redirect under Supabase Auth URL settings.
+Use Expo Go for development and verify camera behavior and secure-storage session persistence on a physical Android device. The native camera permission is declared by the Expo Camera config plugin. Email/password login uses the existing Supabase Auth project; configure the `tickshoworganizer://reset-password` recovery redirect under Supabase Auth URL settings.
 
 ### Android builds
 
@@ -344,13 +344,14 @@ The `preview` profile produces an installable APK. The production profile produc
 Apply and validate the new database migration before releasing the app:
 
 ```powershell
-# From the repository root
+# From the repository root, after reviewing the migration
 npm run db:test
-npx supabase db push
+supabase db push
+supabase functions deploy invite-event-staff
 npm run db:bundle
 ```
 
-`0050` is forward-only and does not restore the retired organizer marketplace, role enum value, payouts or commissions. The existing website is still the sole authorization console. Review access changes in the existing **Activity log** section. Administrator account deletion uses the existing anonymization flow, preserving transaction and check-in history.
+Migration `0051` is forward-only and does not restore the retired organizer marketplace, role enum value, payouts or commissions. The website remains the administrator authorization console. The invite function requires the existing `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, and `SITE_URL` Supabase Function secrets; `BREVO_FROM_NAME` is optional. No service-role key is needed in the app. Review access changes in the existing **Activity log** section. Administrator account deletion uses the existing anonymization flow, preserving transaction and check-in history.
 
 ## 11. Not included
 

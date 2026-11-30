@@ -39,7 +39,10 @@ export default function EventsScreen() {
         <Card><Title style={{ fontSize: 19 }}>Nothing in this view</Title><Body style={{ color: colors.muted }}>Your assigned events will show up here.</Body></Card>
       )}
       {events.map((event) => (
-        <Pressable key={event.event_id} onPress={() => router.push(`/events/${event.event_id}`)}>
+        <Pressable
+          key={event.event_id}
+          onPress={() => router.push({ pathname: "/(tabs)/event/[id]", params: { id: event.event_id } })}
+        >
           <Card style={{ padding: 0, overflow: "hidden", gap: 0 }}>
             {event.cover_image_url ? (
               <Image source={{ uri: event.cover_image_url }} style={{ height: 155, width: "100%" }} />

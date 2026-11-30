@@ -1377,6 +1377,18 @@ export type Database = {
         Args: { p_event_id: string; p_staff_user_id: string; p_enabled: boolean };
         Returns: undefined;
       };
+      organizer_app_create_staff_invitation: {
+        Args: { p_event_id: string; p_email: string; p_token_hash: string };
+        Returns: { invitation_id: string; event_title: string }[];
+      };
+      organizer_app_cancel_staff_invitation: {
+        Args: { p_invitation_id: string };
+        Returns: undefined;
+      };
+      organizer_app_accept_staff_invitation: {
+        Args: { p_token_hash: string };
+        Returns: string;
+      };
       admin_delete_user: {
         Args: { p_user_id: string };
         Returns: undefined;

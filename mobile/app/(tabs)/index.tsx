@@ -68,7 +68,11 @@ export default function DashboardScreen() {
                     <Text style={{ color: colors.text }}>{event.tickets_sold} sold</Text>
                     <Text style={{ color: colors.lime }}>{event.tickets_checked_in} checked in</Text>
                   </View>
-                  <Button label="Event details" variant="secondary" onPress={() => router.push(`/events/${event.event_id}`)} />
+                  <Button
+                    label="Event details"
+                    variant="secondary"
+                    onPress={() => router.push({ pathname: "/(tabs)/event/[id]", params: { id: event.event_id } })}
+                  />
                 </Card>
               </Animated.View>
             ))}

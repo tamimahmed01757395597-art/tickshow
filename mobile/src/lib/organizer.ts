@@ -96,6 +96,27 @@ export async function setEventStaff(eventId: string, userId: string, enabled: bo
   if (error) throw error;
 }
 
+export async function inviteEventStaff(eventId: string, email: string) {
+  const { data, error } = await supabase.functions.invoke<{ sent: boolean }>("invite-event-staff", {
+    body: { event_id: eventId, email: email.trim() },
+  });
+  if (error) {
+    if ("context" in error && error.context instanceof Response) {
+      const payload: unknown = await error.context.clone().json().catch(() => null);
+      if (
+        payload &&
+        typeof payload === "object" &&
+        "error" in payload &&
+        typeof payload.error === "string"
+      ) {
+        throw new Error(payload.error);
+      }
+    }
+    throw error;
+  }
+  if (!data?.sent) throw new Error("The invitation email was not sent. Please try again.");
+}
+
 export function readableError(error: unknown): string {
   if (error instanceof Error && /network|fetch/i.test(error.message)) {
     return "Connection unavailable. Check your internet and try again.";

@@ -13,6 +13,7 @@ import OrderPage from "./components/OrderPage";
 import PaymentResultPage from "./components/PaymentResultPage";
 import type { PaymentResultStatus } from "./components/PaymentResultPage";
 import ResetPasswordPage from "./components/ResetPasswordPage";
+import StaffInvitePage from "./components/StaffInvitePage";
 import AccountDeletionPage from "./components/AccountDeletionPage";
 import AccountDeletionStatusPage from "./components/AccountDeletionStatusPage";
 import ErrorPage from "./components/ErrorPage";
@@ -533,6 +534,9 @@ function requestedDestination() {
   ) {
     return requested;
   }
+  if (/^staff-invite\?token=[a-f0-9]{64}$/i.test(requested)) {
+    return requested.toLowerCase();
+  }
   return "account";
 }
 
@@ -989,7 +993,8 @@ function AuthCallbackPage() {
     destination === "account" ||
     destination === "reset-password" ||
     destination === "account/delete" ||
-    /^checkout\/[a-z0-9-]+$/i.test(destination)
+    /^checkout\/[a-z0-9-]+$/i.test(destination) ||
+    /^staff-invite\?token=[a-f0-9]{64}$/i.test(destination)
       ? destination
       : "account";
   const continueHref = `/#/${safeDestination}`;
@@ -1117,6 +1122,7 @@ type Route =
   | { name: "forgot-password" }
   | { name: "reset-password" }
   | { name: "auth-callback" }
+  | { name: "staff-invite"; token: string }
   | { name: "account" }
   | { name: "account-delete" }
   | { name: "account-deletion-status" }
@@ -1170,6 +1176,7 @@ function getHashRoute(hash: string): Route {
   if (path === "login" || path === "signup") return { name: "auth", mode: path };
   if (path === "forgot-password") return { name: "forgot-password" };
   if (path === "reset-password") return { name: "reset-password" };
+  if (path === "staff-invite") return { name: "staff-invite", token: params.get("token") ?? "" };
   if (path === "account") return { name: "account" };
   if (path === "account/delete") return { name: "account-delete" };
   if (path === "account/deletion-status") return { name: "account-deletion-status" };
@@ -1273,6 +1280,7 @@ function App() {
       "forgot-password",
       "reset-password",
       "auth-callback",
+      "staff-invite",
       "account",
       "account-delete",
       "account-deletion-status",
@@ -1381,6 +1389,9 @@ function App() {
   }
   if (route.name === "auth-callback") {
     return <AuthCallbackPage />;
+  }
+  if (route.name === "staff-invite") {
+    return <StaffInvitePage token={route.token} />;
   }
   if (route.name === "account-deletion-status") {
     return <AccountDeletionStatusPage />;
