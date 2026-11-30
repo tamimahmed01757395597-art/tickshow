@@ -61,6 +61,7 @@ supabase/migrations/
    0034_paid_ticket_resend_reissue.sql
   0035_stripe_test_checkout_and_api_hardening.sql
    0048_free_event_registration_and_admin_limits.sql
+   0049_free_registration_public_date_gate.sql
 supabase/functions/create-checkout-session/index.ts
 supabase/functions/register-free-event/index.ts
 supabase/functions/stripe-webhook/index.ts
@@ -92,7 +93,7 @@ All application tables use UUID primary keys, `timestamptz` timestamps, explicit
 
 Checkout is created server-side. The browser calls `create-checkout-session`, which verifies the Supabase session and invokes the service-role `create_stripe_checkout_order` RPC. That RPC reads the current event price, reserves inventory, and creates a pending `orders`/`payments` pair. The browser never supplies a price. Stripe TEST MODE Checkout redirects back to a payment result page; a signed `stripe-webhook` event is the only path that marks a paid order paid and issues its tickets.
 
-An event with display price `0` is a free registration event. The browser calls `register-free-event`, which verifies the Supabase session and invokes the service-role `create_free_registration_order` RPC. That RPC rechecks price, visibility, inventory and the admin-configured booking limit, then creates a zero-total paid order, a verified `free` payment record and real tickets. It automatically requests the ticket PDF email through `send-storefront-ticket`; the dashboard and confirmation page can resend it. Free registrations never touch Stripe. The **Max tickets per booking** showcase field is synced to the linked General Admission ticket type and limits both free and paid orders.
+An event with display price `0` is a free registration event. The browser calls `register-free-event`, which verifies the Supabase session and invokes the service-role `create_free_registration_order` RPC. That RPC rechecks price, visibility, inventory and the admin-configured booking limit, then creates a zero-total paid order, a verified `free` payment record and real tickets. It automatically requests the ticket PDF email through `send-storefront-ticket`; the dashboard and confirmation page can resend it. Free registrations never touch Stripe. Eligibility follows the public showcase status and display date, so a stale operational sales window cannot close a publicly upcoming free event. The **Max tickets per booking** showcase field is synced to the linked General Admission ticket type and limits both free and paid orders.
 
 Legacy `storefront_bookings` rows remain in the database for authorized review/export only. Their RPCs are revoked from `anon` and `authenticated` in migration `0035`. They are not payments and cannot produce valid entry tickets.
 

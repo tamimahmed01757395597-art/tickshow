@@ -1846,6 +1846,16 @@ async function testFreeEventRegistration() {
         Number(synced.rows[0]?.ticket_limit) === 2,
       JSON.stringify(synced.rows[0]),
     );
+
+    // Simulate an admin entering a stale operational start date: the public
+    // display date is still future, so free registration must remain open.
+    await q(
+      `UPDATE public.ticket_types
+          SET sales_start_at = now() - interval '2 days',
+              sales_end_at = now() - interval '1 day'
+        WHERE id = $1`,
+      [freeTicketType],
+    );
   });
 
   await asAuth(USER.customerB, "customer-b@tickshow.test", async () => {
