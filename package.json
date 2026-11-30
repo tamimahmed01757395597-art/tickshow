@@ -16,7 +16,8 @@
     "db:test": "node supabase/tests/run-tests.mjs",
     "test:routes": "node scripts/test-admin-routes.mjs",
     "db:bundle": "node supabase/build-bootstrap.mjs",
-    "docs:pdf": "python scripts/build-docs-pdf.py"
+    "docs:pdf": "python scripts/build-docs-pdf.py",
+    "docs:overview-pdf": "python scripts/build-docs-pdf.py --source TICKSHOW_WEBSITE_OVERVIEW.md --output TICKSHOW_WEBSITE_OVERVIEW.pdf"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

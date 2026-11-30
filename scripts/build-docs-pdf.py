@@ -1,14 +1,16 @@
-"""Render PROJECT_DOCUMENTATION.md to PROJECT_DOCUMENTATION.pdf.
+"""Render a Markdown document to PDF with the TickShow documentation style.
 
 Requires:
     python -m pip install markdown xhtml2pdf
 
 Run from the repository root:
     python scripts/build-docs-pdf.py
+    python scripts/build-docs-pdf.py --source OVERVIEW.md --output OVERVIEW.pdf
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 from pathlib import Path
@@ -170,8 +172,8 @@ hr {
 """
 
 
-def build() -> None:
-    markdown_text = SOURCE.read_text(encoding="utf-8")
+def build(source: Path, output: Path) -> None:
+    markdown_text = source.read_text(encoding="utf-8")
     html_body = markdown.markdown(
         markdown_text,
         extensions=[
@@ -216,17 +218,26 @@ def build() -> None:
 </html>
 """
 
+    output.parent.mkdir(parents=True, exist_ok=True)
     register_fonts(font_path)
-    with OUTPUT.open("wb") as target:
+    with output.open("wb") as target:
         result = pisa.CreatePDF(html, dest=target, encoding="utf-8")
 
     if result.err:
         raise SystemExit(f"PDF generation failed with {result.err} error(s)")
 
-    size_kb = OUTPUT.stat().st_size / 1024
-    print(f"Wrote {OUTPUT.relative_to(ROOT)} ({size_kb:.1f} KB)")
+    size_kb = output.stat().st_size / 1024
+    try:
+        label = output.relative_to(ROOT)
+    except ValueError:
+        label = output
+    print(f"Wrote {label} ({size_kb:.1f} KB)")
 
 
 if __name__ == "__main__":
     os.chdir(ROOT)
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, default=SOURCE, help="Markdown source file")
+    parser.add_argument("--output", type=Path, default=OUTPUT, help="PDF output file")
+    args = parser.parse_args()
+    build(args.source.resolve(), args.output.resolve())
