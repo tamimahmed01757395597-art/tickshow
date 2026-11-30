@@ -427,13 +427,13 @@ async function testSchema() {
     `SELECT count(*) FROM information_schema.tables
      WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`,
   );
-  ok("all application tables created", tableCount === 26, `found ${tableCount}`);
+  ok("all application tables created", tableCount === 29, `found ${tableCount}`);
 
   const rlsCount = await count(
     `SELECT count(*) FROM pg_tables
      WHERE schemaname = 'public' AND rowsecurity = true`,
   );
-  ok("RLS enabled on all application tables", rlsCount === 26, `found ${rlsCount}`);
+  ok("RLS enabled on all application tables", rlsCount === 29, `found ${rlsCount}`);
   const designBucket = await q(
     "SELECT public FROM storage.buckets WHERE id = 'ticket-design-assets'",
   );
@@ -2189,7 +2189,7 @@ async function testAdminUserManagementAndCancellation() {
   });
 }
 
-async function testPlatformSettings() {
+async function testPlatformSettingsInitial() {
   console.log("\n[13] Platform settings administration");
 
   await asAnon(async () => {
@@ -2199,6 +2199,243 @@ async function testPlatformSettings() {
     );
   });
 
+}
+
+async function testOrganizerMobileApp() {
+    console.log("\n[14] Administrator-provisioned Organizer app access and atomic check-in");
+
+    const mobileTicket = id(910);
+    const mobileOrder = id(911);
+    const mobileOrderItem = id(912);
+    const mobilePayment = id(913);
+    const mobileToken = "m".repeat(64);
+    await asService(async () => {
+      await q(
+        `INSERT INTO public.orders (
+           id, order_number, event_id, status, currency, subtotal_amount, total_amount,
+           buyer_name, buyer_email, paid_at
+         ) VALUES ($1, 'TS-MOBILE910', $2, 'paid', 'BDT', 1000, 1000,
+                   'Mobile test buyer', 'mobile-test@tickshow.test', now())`,
+        [mobileOrder, EVENT.publicA],
+      );
+      await q(
+        `INSERT INTO public.order_items (
+           id, order_id, ticket_type_id, quantity, unit_price_amount, line_total_amount, currency
+         ) VALUES ($1, $2, $3, 1, 1000, 1000, 'BDT')`,
+        [mobileOrderItem, mobileOrder, TICKET_TYPE],
+      );
+      await q(
+        `INSERT INTO public.payments (
+           id, order_id, payment_intent_id, amount, currency, status, payment_method, verified_at
+         ) VALUES ($1, $2, 'pi_mobile_test', 1000, 'BDT', 'succeeded', 'card', now())`,
+        [mobilePayment, mobileOrder],
+      );
+      await q(
+        `INSERT INTO public.tickets (
+           id, order_id, order_item_id, event_id, ticket_type_id, qr_token_hash,
+           order_item_ticket_number, order_ticket_number
+         ) VALUES (
+           $1, $2, $3, $4, $5,
+           encode(extensions.digest(convert_to($6, 'UTF8'), 'sha256'), 'hex'), 1, 1
+         )`,
+        [mobileTicket, mobileOrder, mobileOrderItem, EVENT.publicA, TICKET_TYPE, mobileToken],
+      );
+      await q(
+        `UPDATE public.tickets
+            SET qr_token_hash = encode(extensions.digest(convert_to($2, 'UTF8'), 'sha256'), 'hex'),
+                status = 'refunded'
+          WHERE id = $1`,
+        [TICKET.b, "b".repeat(64)],
+      );
+    });
+    await asAuth(USER.admin, "admin@tickshow.test", async () => {
+      await q("SELECT public.admin_set_organizer_app_access($1, 'organizer', true)", [USER.userA]);
+      await q("SELECT public.admin_set_organizer_app_access($1, 'organizer', true)", [USER.userB]);
+      await q(
+        "SELECT public.admin_assign_organizer_event($1, $2, true, true, true)",
+        [USER.userA, EVENT.publicA],
+      );
+      await q("SELECT public.admin_set_organizer_app_access($1, 'scanner', true)", [USER.staff]);
+      await q(
+        `INSERT INTO public.event_staff(event_id, user_id, permission, status, assigned_by)
+         VALUES ($1, $2, 'checkin', 'active', $3)
+         ON CONFLICT(event_id, user_id) DO UPDATE SET permission = 'checkin', status = 'active'`,
+        [EVENT.publicB, USER.staff, USER.admin],
+      );
+    });
+
+    await asAuth(USER.customerA, "customer-a@tickshow.test", async () => {
+      const context = await q("SELECT public.organizer_app_context() AS context");
+      ok("ordinary customer cannot enter Organizer app", context.rows[0]?.context?.authorized === false);
+      await expectError(
+        "ordinary customers cannot grant app access to another account",
+        "SELECT public.admin_set_organizer_app_access($1, 'organizer', true)",
+        [USER.customerB],
+      );
+      await expectError(
+        "unauthorized customer cannot retrieve assigned event data",
+        "SELECT * FROM public.organizer_app_list_events()",
+      );
+    });
+
+    await asAuth(USER.userB, "user-b@tickshow.test", async () => {
+      const context = await q("SELECT public.organizer_app_context() AS context");
+      ok("app authorization without an event assignment is denied", context.rows[0]?.context?.authorized === false);
+    });
+
+    await asAuth(USER.userA, "user-a@tickshow.test", async () => {
+      const context = await q("SELECT public.organizer_app_context() AS context");
+      ok("administrator-provisioned organizer is authorized", context.rows[0]?.context?.authorized === true);
+      const events = await q("SELECT event_id FROM public.organizer_app_list_events()");
+      ok(
+        "organizer event list is restricted to explicit assignments",
+        events.rows.length === 1 && events.rows[0].event_id === EVENT.publicA,
+        JSON.stringify(events.rows),
+      );
+      await expectError(
+        "organizer cannot retrieve another event's attendance",
+        "SELECT * FROM public.organizer_app_event_summary($1)",
+        [EVENT.publicB],
+      );
+      await expectError(
+        "organizer cannot manage scanners outside their assigned event",
+        "SELECT public.organizer_app_set_staff($1, $2, true)",
+        [EVENT.publicB, USER.staff],
+      );
+      await q(
+        "SELECT public.organizer_app_set_staff($1, $2, true)",
+        [EVENT.publicA, USER.staff],
+      );
+      const staffList = await q("SELECT user_id FROM public.organizer_app_list_staff($1)", [EVENT.publicA]);
+      ok("event manager can assign and review an authorized scanner", staffList.rows.some((row) => row.user_id === USER.staff));
+      const summary = await q("SELECT * FROM public.organizer_app_event_summary($1)", [EVENT.publicA]);
+      ok(
+        "organizer summary exposes ticket counts but no revenue fields",
+        summary.rows.length === 1 &&
+          Number(summary.rows[0].tickets_sold) >= 1 &&
+          !Object.keys(summary.rows[0]).some((key) => /revenue|amount|payment/i.test(key)),
+        JSON.stringify(summary.rows[0]),
+      );
+    });
+
+    await asAuth(USER.staff, "staff@tickshow.test", async () => {
+      const context = await q("SELECT public.organizer_app_context() AS context");
+      ok("assigned scanner staff has limited app access", context.rows[0]?.context?.role === "scanner");
+      await expectError(
+        "scanner without manager permission cannot manage staff",
+        "SELECT public.organizer_app_set_staff($1, $2, true)",
+        [EVENT.publicA, USER.customerA],
+      );
+      const wrongEvent = await q(
+        "SELECT outcome FROM public.organizer_app_scan($1, $2, $3)",
+        [EVENT.publicB, mobileTicket, mobileToken],
+      );
+      ok("ticket scanned against a different assigned event is rejected", wrongEvent.rows[0]?.outcome === "wrong_event");
+
+      const success = await q(
+        "SELECT outcome, checked_in_at, ticket_number FROM public.organizer_app_scan($1, $2, $3)",
+        [EVENT.publicA, mobileTicket, mobileToken],
+      );
+      ok(
+        "eligible paid ticket is checked in only after server confirmation",
+        success.rows[0]?.outcome === "success" && Boolean(success.rows[0]?.checked_in_at),
+        JSON.stringify(success.rows[0]),
+      );
+      const duplicate = await q(
+        "SELECT outcome, previous_checkin_at FROM public.organizer_app_scan($1, $2, $3)",
+        [EVENT.publicA, mobileTicket, mobileToken],
+      );
+      ok(
+        "duplicate scanner callback returns already checked in without another success",
+        duplicate.rows[0]?.outcome === "already_checked_in" && Boolean(duplicate.rows[0]?.previous_checkin_at),
+        JSON.stringify(duplicate.rows[0]),
+      );
+      const invalid = await q(
+        "SELECT outcome FROM public.organizer_app_scan($1, $2, $3)",
+        [EVENT.publicA, mobileTicket, "x".repeat(64)],
+      );
+      ok("incorrect verification token is rejected", invalid.rows[0]?.outcome === "invalid");
+
+      const refunded = await q(
+        "SELECT outcome FROM public.organizer_app_scan($1, $2, $3)",
+        [EVENT.publicA, TICKET.b, "b".repeat(64)],
+      );
+      ok("refunded ticket cannot be checked in", refunded.rows[0]?.outcome === "payment_not_valid", JSON.stringify(refunded.rows[0]));
+    });
+
+  await asService(async () => {
+    await q("UPDATE public.tickets SET status = 'cancelled' WHERE id = $1", [TICKET.b]);
+  });
+  await asAuth(USER.staff, "staff@tickshow.test", async () => {
+    const revoked = await q(
+      "SELECT outcome FROM public.organizer_app_scan($1, $2, $3)",
+      [EVENT.publicA, TICKET.b, "b".repeat(64)],
+    );
+    ok("cancelled/revoked ticket is rejected", revoked.rows[0]?.outcome === "revoked", JSON.stringify(revoked.rows[0]));
+    const history = await q("SELECT result FROM public.organizer_app_scan_history($1, 50)", [EVENT.publicA]);
+    const outcomes = history.rows.map((row) => row.result);
+    ok(
+      "event scan history records success, duplicate, invalid, refunded and revoked attempts",
+      ["success", "already_checked_in", "invalid", "payment_not_valid", "revoked"].every((result) => outcomes.includes(result)),
+      JSON.stringify(outcomes),
+    );
+  });
+
+    await asAuth(USER.admin, "admin@tickshow.test", async () => {
+      await q("SELECT public.admin_set_organizer_app_access($1, 'scanner', false)", [USER.staff]);
+      const websiteStaff = await q(
+        "SELECT status FROM public.event_staff WHERE user_id = $1 AND event_id = $2",
+        [USER.staff, EVENT.publicA],
+      );
+      ok(
+        "mobile access revocation preserves independent website staff assignments",
+        websiteStaff.rows[0]?.status === "active",
+      );
+      await q("SELECT public.admin_assign_organizer_event($1, $2, true, true, false)", [USER.userA, EVENT.publicA]);
+      await q("SELECT public.admin_set_organizer_app_access($1, 'organizer', false)", [USER.userA]);
+      await q("SELECT public.admin_set_organizer_app_access($1, 'organizer', false)", [USER.userB]);
+    });
+    await asAuth(USER.staff, "staff@tickshow.test", async () => {
+      const context = await q("SELECT public.organizer_app_context() AS context");
+      ok("revoked scanner immediately loses app authorization", context.rows[0]?.context?.authorized === false);
+      const result = await q(
+        "SELECT outcome FROM public.organizer_app_scan($1, $2, $3)",
+        [EVENT.publicA, mobileTicket, mobileToken],
+      );
+      ok("revoked scanner receives access denied on the next scan", result.rows[0]?.outcome === "unauthorized");
+    });
+    await asAuth(USER.userA, "user-a@tickshow.test", async () => {
+      const context = await q("SELECT public.organizer_app_context() AS context");
+      ok("revoked organizer immediately loses app authorization", context.rows[0]?.context?.authorized === false);
+      await expectError(
+        "revoked organizer cannot continue reading assigned events",
+        "SELECT * FROM public.organizer_app_list_events()",
+      );
+    });
+
+    await asService(async () => {
+      const auditRows = await q(
+        `SELECT count(*)::int AS count FROM public.audit_logs
+          WHERE entity_type IN ('organizer_app_access', 'organizer_app_event_assignments', 'event_staff')
+            AND action IN ('organizer_app_access_granted', 'organizer_app_event_assigned',
+                           'scanner_staff_assigned', 'organizer_app_access_revoked')`,
+      );
+      const successes = await q(
+        "SELECT count(*)::int AS count FROM public.ticket_checkins WHERE ticket_id = $1 AND result = 'success'",
+        [mobileTicket],
+      );
+      ok("app provisioning, event assignment, staff and revocation actions are audited", Number(auditRows.rows[0].count) >= 4);
+      ok("at most one successful check-in exists after repeat scans", Number(successes.rows[0].count) === 1);
+      await expectError(
+        "unique constraint blocks a concurrent duplicate-success invariant",
+        `INSERT INTO public.ticket_checkins(ticket_id, event_id, scanned_by, result)
+         VALUES ($1, $2, $3, 'success')`,
+        [mobileTicket, EVENT.publicA, USER.staff],
+      );
+    });
+}
+
+async function testPlatformSettingsContinuation() {
   await asAuth(USER.customerB, "customer-b@tickshow.test", async () => {
     await expectError(
       "customers cannot edit platform settings",
@@ -2284,7 +2521,9 @@ async function run() {
   await testAccountDeletion();
   await testAdminAccessGuard();
   await testAdminUserManagementAndCancellation();
-  await testPlatformSettings();
+  await testPlatformSettingsInitial();
+  await testOrganizerMobileApp();
+  await testPlatformSettingsContinuation();
 
   console.log(`\nRESULT: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exitCode = 1;

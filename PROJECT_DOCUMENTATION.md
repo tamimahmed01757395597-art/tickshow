@@ -82,7 +82,7 @@ The booking funnel now uses a service-role RPC for server-side pricing and inven
 
 ### 2.3 Scope boundary
 
-The storefront, admin panel and authentication are connected to Supabase. Stripe TEST MODE checkout, signed webhook processing, inventory reservation and paid QR ticket issuance are implemented; live verification requires deployed credentials. Per-event staff check-in UI remains out of scope. Contact and Booking support messages are stored in the administrator’s Support inbox and do not trigger email notifications.
+The storefront, admin panel and authentication are connected to Supabase. Stripe TEST MODE checkout, signed webhook processing, inventory reservation and paid QR ticket issuance are implemented; live verification requires deployed credentials. The website has no per-event check-in UI; assigned-event scanning is provided by the separate native Organizer app. Contact and Booking support messages are stored in the administrator’s Support inbox and do not trigger email notifications.
 
 ---
 
@@ -761,7 +761,7 @@ If not using the Supabase CLI, run **`supabase/bootstrap.sql`** once in the SQL 
 
 ### 13.6 Verification checklist
 
-- `npm run db:test` reports **140 passed, 0 failed**.
+- `npm run db:test` reports **209 passed, 0 failed**.
 - `npx tsc --noEmit` passes.
 - `npm run build` regenerates the single-file bundle.
 - `#/tickshow-control/login` works with a Supabase admin user; non-admins receive 403 and an admin reaches `#/tickshow-control`.
@@ -791,12 +791,14 @@ If not using the Supabase CLI, run **`supabase/bootstrap.sql`** once in the SQL 
 | Anonymous | Published/approved events, approved reviews, active categories, public settings and visible showcase records |
 | Customer | Own profile, orders, tickets, payments, notifications and reviews |
 | Staff | Only events with an active `event_staff` assignment |
-| Admin | Create/update/delete events, full showcase management, role assignment and invitations; no self-escalation; immutable financial fields |
+| Organizer app user | Active app grant plus explicit event assignment; event-scoped summaries, scanner access and staff management only when separately permitted |
+| Scanner app user | Active app grant plus explicit scanner assignment; assigned-event scanning and check-in history, without revenue or team controls |
+| Admin | Create/update/delete events, full showcase management, role assignment and invitations, and organizer app grants/event assignments; no self-escalation; immutable financial fields |
 | Service role | Server-only, bypasses RLS, never exposed through `VITE_` |
 
 ### 15.2 Controls
 
-- RLS is enabled on all 25 application tables; the default is deny.
+- RLS is enabled on all application tables; the default is deny. Mobile access tables expose no direct client reads or writes outside administrator policies and protected RPCs.
 - Security helpers are `SECURITY DEFINER` with `SET search_path = public, pg_temp`.
 - Invite tokens are random 48-character strings; only SHA-256 hashes are stored.
 - `prevent_user_role_self_escalation` blocks direct admin self-assignment.
@@ -834,15 +836,15 @@ If not using the Supabase CLI, run **`supabase/bootstrap.sql`** once in the SQL 
 | Event categories | 8 |
 | Preview events | 14 (8 upcoming + 6 past) |
 | Showcase events seeded | 14 |
-| Supabase tables | 27 |
-| Migrations | 16 |
+| Supabase tables | 30 |
+| Migrations | 50 |
 | Storage buckets | 5 |
 | Admin sections | 11 |
 | Hash route families | 10 |
 | Icons | 19 |
 | Max tickets per order | 8 |
 | Max tickets per checkout | 8 |
-| Database validation | 140 passed, 0 failed |
+| Database validation | 209 passed, 0 failed |
 | Production bundle | ~776 KB single HTML file |
 | Documentation edition | v2.0.0, 27 November 2026 |
 
@@ -859,7 +861,7 @@ If not using the Supabase CLI, run **`supabase/bootstrap.sql`** once in the SQL 
 - Admin reads/writes: `src/lib/admin.ts`
 - Showcase fetch and fallback: `src/lib/storefront.ts`
 - Database contract: `src/types/database.ts`
-- Schema, RLS and policies: `supabase/migrations/0001`–`0026`
+- Schema, RLS and policies: `supabase/migrations/0001`–`0050`
 - Combined manual setup: `supabase/bootstrap.sql`
 - Validation suite: `supabase/tests/run-tests.mjs`
 - PDF renderer: `scripts/build-docs-pdf.py`
@@ -873,4 +875,14 @@ If not using the Supabase CLI, run **`supabase/bootstrap.sql`** once in the SQL 
 
 ---
 
-*End of document — TickShow project documentation, v2.0.0, generated 27 November 2026 from the source tree at commit `c23fb1c` plus the final backend-hardening working-tree changes.*
+## 18. Native TickShow Organizer application (30 November 2026)
+
+The repository now includes a separate native React Native / Expo Router application in `mobile/`. It uses Supabase Auth with Expo SecureStore, TanStack Query, React Hook Form/Zod, and Expo Camera QR scanning. It does not embed the website and has no public organizer registration.
+
+The existing website administrator remains the only authority for mobile authorization. In **Staff & roles**, an administrator may authorize an existing active account as an organizer or scanner, then scope organizers to specific events and grant scanning/staff-manager permissions. Scanner assignments use the existing `event_staff` table; organizer app permissions remain event-specific and do not restore the retired organizer marketplace, payouts or commissions.
+
+Migration `0050_organizer_mobile_app.sql` adds the app grant/assignment tables, protected RPCs, admin-only RLS, audit events, event-scoped activity history and transactional check-in. Every mobile RPC rechecks active app access and the relevant event permissions. Scans lock the ticket row, validate the existing SHA-256 token, paid/refund/revocation state, then update the ticket and record one successful check-in in the same transaction. The pre-existing partial unique index remains the final duplicate guard. Organizer summaries return ticket quantities only, never revenue or payment amounts.
+
+Developer setup, migration validation and Android EAS instructions are in `supabase/README.md`. Required local environment names are `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `mobile/.env`; neither a service-role key nor signing credentials belong in the app. Run `npm run db:test`, `npm run typecheck` from `mobile/`, and `npm run build` at repository root after changing the implementation. A signed APK/AAB requires a linked EAS project and configured Android credentials.
+
+*Historical documentation above describes the original v2.0.0 website release. This mobile implementation update was added 30 November 2026.*

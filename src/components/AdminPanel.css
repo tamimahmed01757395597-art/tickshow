@@ -692,6 +692,40 @@
   outline: none;
 }
 
+.admin-organizer-access {
+  display: grid;
+  min-width: 190px;
+  gap: 7px;
+}
+
+.admin-organizer-access > label {
+  display: grid;
+  gap: 4px;
+  color: #b7bcb2;
+  font-size: 10px;
+}
+
+.admin-organizer-access .admin-select {
+  max-width: 220px;
+}
+
+.admin-organizer-check {
+  display: flex !important;
+  align-items: center;
+  gap: 7px !important;
+}
+
+.admin-organizer-check input {
+  accent-color: var(--accent);
+}
+
+.admin-organizer-events {
+  display: grid;
+  gap: 4px;
+  color: #d3d7ce;
+  font-size: 10px;
+}
+
 .admin-table-wrap {
   overflow-x: auto;
   border: 1px solid var(--admin-stroke);

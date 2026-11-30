@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "TickShow Organizer",
+    "slug": "tickshow-organizer",
+    "scheme": "tickshoworganizer",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "backgroundColor": "#070907",
+      "image": "./assets/splash.png",
+      "imageWidth": 230
+    },
+    "ios": {
+      "bundleIdentifier": "com.tickshow.organizer",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "TickShow Organizer uses your camera to scan event tickets."
+      }
+    },
+    "android": {
+      "package": "com.tickshow.organizer",
+      "adaptiveIcon": {
+        "backgroundColor": "#070907",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow TickShow Organizer to scan event tickets.",
+          "barcodeScannerEnabled": true
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#070907",
+          "image": "./assets/splash.png",
+          "imageWidth": 230
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

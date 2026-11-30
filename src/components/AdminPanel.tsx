@@ -13,6 +13,7 @@ import {
   type PlatformSettingView,
   type ShowcaseRecord,
   type StaffData,
+  type StaffView,
   type SupportView,
   type SupportMessageView,
 } from "../lib/admin";
@@ -1474,6 +1475,144 @@ function ShowcaseSection() {
 
 const ROLES: Enums["app_role"][] = ["customer", "staff", "admin"];
 
+function OrganizerAccessControls({
+  row,
+  events,
+  onRefresh,
+}: {
+  row: StaffView;
+  events: StaffData["events"];
+  onRefresh: () => void;
+}) {
+  const activeAccess = row.app_access_status === "active";
+  const [eventId, setEventId] = useState("");
+  const [canScan, setCanScan] = useState(true);
+  const [canManageStaff, setCanManageStaff] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const eventAssignment = row.organizer_events.find((item) => item.event_id === eventId);
+
+  const setAccess = async (role: "organizer" | "scanner", enabled: boolean) => {
+    setBusy(true);
+    try {
+      await api.setOrganizerAppAccess(row.user_id, role, enabled);
+      onRefresh();
+    } catch (caught) {
+      window.alert(messageOf(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const assignEvent = async (enabled: boolean) => {
+    if (!eventId) return;
+    setBusy(true);
+    try {
+      await api.setOrganizerEventAssignment({
+        userId: row.user_id,
+        eventId,
+        canScan,
+        canManageStaff,
+        enabled,
+      });
+      onRefresh();
+    } catch (caught) {
+      window.alert(messageOf(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="admin-organizer-access">
+      <label>
+        <span>App access</span>
+        <select
+          className="admin-select"
+          value={activeAccess ? row.app_access_role ?? "" : ""}
+          disabled={busy}
+          onChange={(event) => {
+            if (event.target.value === "organizer" || event.target.value === "scanner") {
+              void setAccess(event.target.value, true);
+            }
+          }}
+          aria-label={`Set organizer app access for ${row.full_name ?? row.email ?? "user"}`}
+        >
+          <option value="">No app access</option>
+          <option value="organizer">Organizer</option>
+          <option value="scanner">Scanner staff</option>
+        </select>
+      </label>
+      {activeAccess && (
+        <button
+          className="admin-button admin-button-quiet"
+          type="button"
+          disabled={busy}
+          onClick={() => void setAccess(row.app_access_role ?? "scanner", false)}
+        >
+          Revoke access
+        </button>
+      )}
+      {!activeAccess && row.app_access_status === "revoked" && (
+        <span className="admin-role-chip">Previously revoked</span>
+      )}
+      {activeAccess && row.app_access_role === "organizer" && (
+        <>
+          <label>
+            <span>Assigned event</span>
+            <select
+              className="admin-select"
+              value={eventId}
+              onChange={(event) => setEventId(event.target.value)}
+              aria-label={`Choose an event for ${row.full_name ?? row.email ?? "organizer"}`}
+            >
+              <option value="">Choose event…</option>
+              {events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}
+            </select>
+          </label>
+          <label className="admin-organizer-check">
+            <input type="checkbox" checked={canScan} onChange={(event) => setCanScan(event.target.checked)} />
+            Can scan tickets
+          </label>
+          <label className="admin-organizer-check">
+            <input type="checkbox" checked={canManageStaff} onChange={(event) => setCanManageStaff(event.target.checked)} />
+            Can manage event scanners
+          </label>
+          <div className="admin-organizer-events">
+            {row.organizer_events.map((assignment) => (
+              <span key={assignment.event_id}>
+                {assignment.title}{assignment.active ? "" : " (removed)"}
+                {assignment.active && ` · ${assignment.can_scan ? "scan" : "no scan"}${assignment.can_manage_staff ? " · staff manager" : ""}`}
+              </span>
+            ))}
+          </div>
+          {eventId && (
+            <div className="admin-pill-group">
+              <button
+                className="admin-button admin-button-primary"
+                type="button"
+                disabled={busy}
+                onClick={() => void assignEvent(true)}
+              >
+                {eventAssignment?.active ? "Update assignment" : "Assign event"}
+              </button>
+              {eventAssignment?.active && (
+                <button
+                  className="admin-button admin-button-quiet"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void assignEvent(false)}
+                >
+                  Remove event
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function StaffSection() {
   const { data, error, loading, reload } = useAdminFetch<StaffData>(api.fetchStaff);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -1568,7 +1707,7 @@ function StaffSection() {
         <div className="admin-section-heading">
           <div>
             <h2>Role assignments</h2>
-            <p>Roles can only be changed through database security-definer functions.</p>
+            <p>Website administrators authorize mobile access and event scope. All changes are server-validated and audited.</p>
           </div>
         </div>
         <DataTable
@@ -1623,6 +1762,51 @@ function StaffSection() {
                 </select>
               ),
             },
+            {
+              label: "Organizer app access",
+              render: (row) => (
+                <OrganizerAccessControls row={row} events={data?.events ?? []} onRefresh={reload} />
+              ),
+            },
+          ]}
+        />
+      </section>
+
+      <section className="admin-section-block">
+        <div className="admin-section-heading">
+          <div>
+            <h2>Assigned event scanners</h2>
+            <p>Existing event-scoped scanner assignments, including inactive history.</p>
+          </div>
+        </div>
+        <DataTable
+          rows={data?.scannerAssignments ?? []}
+          rowKey={(row) => `${row.user_id}:${row.event_title}`}
+          columns={[
+            { label: "Staff member", render: (row) => row.name },
+            { label: "Event", render: (row) => row.event_title },
+            { label: "Permission", render: (row) => row.permission },
+            { label: "Assignment status", render: (row) => row.status },
+          ]}
+        />
+      </section>
+
+      <section className="admin-section-block">
+        <div className="admin-section-heading">
+          <div>
+            <h2>Recent mobile scan activity</h2>
+            <p>Latest 100 event-scoped scan outcomes. Ticket and payment records are unchanged.</p>
+          </div>
+        </div>
+        <DataTable
+          rows={data?.scanActivity ?? []}
+          rowKey={(row) => `${row.event_title}:${row.ticket_number}:${row.scanned_at}`}
+          columns={[
+            { label: "Event", render: (row) => row.event_title },
+            { label: "Ticket", render: (row) => row.ticket_number ?? "Unidentified QR" },
+            { label: "Scanner", render: (row) => row.scanner_name },
+            { label: "Outcome", render: (row) => row.outcome.replace(/_/g, " ") },
+            { label: "Time", render: (row) => new Date(row.scanned_at).toLocaleString() },
           ]}
         />
       </section>

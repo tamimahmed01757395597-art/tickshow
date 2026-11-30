@@ -21,7 +21,7 @@ src/App.tsx                             (customer/staff auth routes and callback
 src/main.tsx                            (AuthProvider)
 src/components/AccountDashboard.tsx     (customer bookings, profile and account controls)
 supabase/config.toml
-supabase/bootstrap.sql                  (all migrations combined, for manual SQL editor setup)
+supabase/bootstrap.sql                  (all migrations combined; regenerate with db:bundle)
 supabase/build-bootstrap.mjs            (regenerates bootstrap.sql)
 supabase/seed.sql                       (intentionally empty of business data)
 supabase/migrations/
@@ -62,6 +62,7 @@ supabase/migrations/
   0035_stripe_test_checkout_and_api_hardening.sql
    0048_free_event_registration_and_admin_limits.sql
    0049_free_registration_public_date_gate.sql
+   0050_organizer_mobile_app.sql
 supabase/functions/create-checkout-session/index.ts
 supabase/functions/register-free-event/index.ts
 supabase/functions/stripe-webhook/index.ts
@@ -80,16 +81,16 @@ All application tables use UUID primary keys, `timestamptz` timestamps, explicit
 | Group | Tables |
 | --- | --- |
 | Identity / permissions | `profiles`, `roles`, `user_roles`, `admin_invitations` |
-| Staff assignments | `event_staff` |
+| Staff assignments | `event_staff`, `organizer_app_access`, `organizer_app_event_assignments` |
 | Events | `event_categories`, `events`, `event_lineup_items` |
 | Tickets / inventory | `ticket_types`, `ticket_inventory`, `ticket_inventory_reservations` |
 | Orders / payments | `orders`, `order_items`, `payments`, `payment_webhook_events` |
-| Verification | `tickets`, `ticket_checkins` |
+| Verification | `tickets`, `ticket_checkins`, `organizer_app_scan_activity` |
 | Finance | `refunds` |
 | Storefront showcase | `storefront_events`, `storefront_bookings`, `storefront_tickets` |
 | Additional | `notifications`, `reviews`, `platform_settings`, `audit_logs` |
 
-`event_staff` provides explicit per-event staff assignments. `event_lineup_items` mirrors the existing frontend lineup structure. `storefront_events` supplies the public grid, event detail pages and coverflow carousel. An administrator enters the organizer name as plain text in the event editor; with start/end times and capacity, the showcase record creates a linked draft/pending catalog event and General Admission inventory. Editing the showcase record keeps its linked event and ticket inventory synchronized. Older showcase rows stay unlinked until those operational details are supplied. Removing a showcase row does not delete its normalized event.
+`event_staff` provides explicit per-event scanner assignments. `organizer_app_access` is provisioned only by the existing website administrator; `organizer_app_event_assignments` scopes organizer permissions to specific events. The mobile app uses protected RPCs rather than direct table reads or writes. `event_lineup_items` mirrors the existing frontend lineup structure. `storefront_events` supplies the public grid, event detail pages and coverflow carousel. An administrator enters the organizer name as plain text in the event editor; with start/end times and capacity, the showcase record creates a linked draft/pending catalog event and General Admission inventory. Editing the showcase record keeps its linked event and ticket inventory synchronized. Older showcase rows stay unlinked until those operational details are supplied. Removing a showcase row does not delete its normalized event.
 
 Checkout is created server-side. The browser calls `create-checkout-session`, which verifies the Supabase session and invokes the service-role `create_stripe_checkout_order` RPC. That RPC reads the current event price, reserves inventory, and creates a pending `orders`/`payments` pair. The browser never supplies a price. Stripe TEST MODE Checkout redirects back to a payment result page; a signed `stripe-webhook` event is the only path that marks a paid order paid and issues its tickets.
 
@@ -176,7 +177,7 @@ If email confirmation is enabled, the account is created but the user must confi
 
 ## 4. Row Level Security
 
-RLS is enabled on all 25 application tables. The default is deny.
+RLS is enabled on all 28 application tables. The default is deny.
 
 - **Anonymous**: published + approved events, approved reviews, active categories, public settings and visible storefront showcase records. Cannot create or read bookings.
 - **Customers**: read their own profile, orders, tickets, payments, notifications, reviews and historical bookings. Financial table writes are granted only to trusted server/webhook code; per-ticket token hashes are not granted to client roles.
@@ -234,7 +235,7 @@ Brevo sends PDF attachments using `BREVO_FROM_EMAIL`. Verify the sender in Brevo
 
 For Vercel deployments, `.env.local` is intentionally not uploaded. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Vercel Project → Settings → Environment Variables** for Production/Preview/Development, then **Redeploy**. Vite inlines these values at build time, so changing them requires a fresh deployment. Do not add `SUPABASE_SERVICE_ROLE_KEY` to Vercel or any other `VITE_` variable.
 
-If you are applying SQL manually in the Supabase SQL editor instead of using the CLI, run `supabase/bootstrap.sql` once. It contains migrations `0001`–`0041` in order, so helper functions such as `public.is_admin()` and `public.set_updated_at()` exist before the policies and triggers that use them. Migration 0019 removes only the known seeded showcase examples and their associated demo bookings; migration 0027 permanently removes organizer payout/commission history and organizer account data. Running individual later files first will otherwise produce `42883: function ... does not exist` errors.
+If you are applying SQL manually in the Supabase SQL editor instead of using the CLI, regenerate `supabase/bootstrap.sql` with `npm run db:bundle`, then run the bundle once. It contains migrations in order, so helper functions such as `public.is_admin()` and `public.set_updated_at()` exist before policies and triggers that use them. Running individual later files first will otherwise produce `42883: function ... does not exist` errors.
 
 ## 7. Setup and commands
 
@@ -274,7 +275,7 @@ npm run db:test
 
 Most migrations use guarded DDL; apply each migration once in order. Migration 0019 deletes only the known seeded showcase examples and associated demo bookings. Migration 0027 is an intentional, irreversible cleanup that permanently deletes organizer payout/commission history; take a database backup before applying it.
 
-Apply migration `0028` after `0027` to backfill customer profiles for existing Auth users, `0029` to enable the self-repairing admin Customers directory, `0030` to repair complete showcase-to-catalog links, `0031` to enable the admin Events catalog read function, `0032` to enable real Contact and Booking support submissions, `0033`–`0034` for paid ticket delivery, and `0035` for Stripe TEST MODE checkout and API hardening. After applying these migrations, redeploy the frontend and delete the previously deployed `invite-organizer` and `send-ticket-email` Edge Functions from the Supabase Dashboard. Migration 0027 intentionally aborts if the `organizer-logos` bucket still exists, because Storage buckets must be removed through the Storage API/dashboard rather than SQL.
+Apply migrations in numeric order through `0050_organizer_mobile_app.sql`. Migration `0050` is additive and forward-only: it creates admin-provisioned app access and event-scoped organizer permissions, audit-backed scanner assignment, restricted summary/history RPCs, and transactional ticket check-in. It does not restore the retired organizer role, payouts, commissions, or self-service onboarding. Run `npm run db:test` before deployment; `npx supabase db push` applies pending migrations to the linked project. Regenerate the manual SQL bundle with `npm run db:bundle`.
 
 ## 8. First administrator bootstrap
 
@@ -285,7 +286,7 @@ Apply migration `0028` after `0027` to backfill customer profiles for existing A
 
 ## 9. Validation performed
 
-`npm run db:test` applies all migrations through 0041 to an in-memory PostgreSQL database (PGlite) with auth/storage shims and verifies:
+`npm run db:test` applies all migrations through 0050 to an in-memory PostgreSQL database (PGlite) with auth/storage shims and verifies:
 
 - All application tables are created with RLS enabled.
 - Constraints, duplicate IDs, invalid event windows and over-refunds.
@@ -303,9 +304,54 @@ Apply migration `0028` after `0027` to backfill customer profiles for existing A
 - Per-ticket token hashing, duplicate email suppression, paid-only QR verification, and checked-in ticket rejection.
 - Server-priced Stripe checkout orders, inventory reservation release, idempotent webhook claims, amount/currency mismatch rejection, paid/failed/expired state transitions and paid ticket issuance.
 - Removal of the seeded showcase rows, authenticated order ownership and account deletion/anonymization.
+- Organizer app boundaries: customer rejection, admin-only provisioning, event isolation, manager-only staff assignment, immediate revocation, scan token validation, paid/refunded/revoked outcomes, duplicate protection and audit history.
 
-Latest local validation: **140 database tests passed, 0 failed**; `npx tsc --noEmit` and `npm run build` passed. Live Stripe TEST checkout/webhook delivery, Brevo delivery and deployed Supabase secrets have not been tested. See `DEMO_REMOVAL_REPORT.md` and `SECURITY_AUDIT.md`.
+Latest local validation results are recorded in the implementation handoff; mobile builds require EAS credentials and Supabase project configuration. Live Stripe TEST checkout/webhook delivery, Brevo delivery and deployed Supabase secrets have not been tested. See `DEMO_REMOVAL_REPORT.md` and `SECURITY_AUDIT.md`.
 
-## 10. Not included
+## 10. Organizer mobile application
 
-Per-event staff check-in UI remains out of scope. Stripe TEST MODE checkout, signed webhook processing and paid-ticket issuance are implemented but require deployed credentials and live verification. The public event grid, detail pages and carousel read the admin-managed showcase; there are no bundled sample-event fallbacks. Preserved DEMO / TEST PDFs are not valid for paid event entry.
+The native Expo app lives in `mobile/`; it is not embedded in or served by the Vite website. It has no public signup flow. An administrator first grants an existing active account either **Organizer** or **Scanner staff** access from the website's **Staff & roles** section, then assigns event scope and organizer permissions there. Organizer managers can assign only existing accounts that an administrator has independently authorized as scanner staff. These mutations use role-checked RPCs and write to the existing append-only audit log.
+
+Migration `0050_organizer_mobile_app.sql` adds the app access and organizer event-assignment tables, admin provisioning RPCs, server-calculated event summaries, scanner staff RPCs, and an atomic ticket check-in RPC. The scan RPC locks a ticket row, validates the SHA-256 QR token against the stored hash, checks the current account and event permissions, confirms paid/unrefunded eligibility, and records the check-in in the same transaction. The existing unique successful-check-in index remains the final duplicate guard. Every protected RPC reevaluates active app authorization and event scope. Revoking access disables app assignments and scanner assignments immediately. Event/order/payment/ticket/check-in history is never removed by those revocations; the existing admin account deletion/anonymization RPC preserves and anonymizes order records.
+
+The dashboard RPCs expose ticket counts only; they do not return order totals, payment records or revenue. The app supports organizer and scanner role-specific navigation, event attendance/history, protected staff assignment, native Expo Camera QR scanning, SecureStore-backed Supabase sessions, password recovery, pull-to-refresh and access rechecks. It uses only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`; never place a service-role key in the mobile environment.
+
+### Mobile development
+
+```powershell
+Copy-Item mobile\.env.example mobile\.env
+# Set the Supabase project URL and publishable/anon key in mobile\.env
+Set-Location mobile
+npm install
+npm run typecheck
+npm start
+```
+
+Use the Expo Go development client only for flows supported by Expo Go; scan camera behavior and secure-storage session persistence should be checked on a physical Android device. The native camera permission is declared by the Expo Camera config plugin. Email/password login uses the existing Supabase Auth project; configure the `tickshoworganizer://reset-password` recovery redirect under Supabase Auth URL settings.
+
+### Android builds
+
+```powershell
+Set-Location mobile
+npx eas login
+npx eas build:configure
+npm run build:apk       # internal Android APK, EAS profile "preview"
+npm run build:android   # signed Android App Bundle, profile "production"
+```
+
+The `preview` profile produces an installable APK. The production profile produces an AAB. EAS must be linked to the project and Android signing credentials must be configured before a distributable build can be generated. Store EAS build-time `EXPO_PUBLIC_` values as public build variables; they are client configuration, not secrets. Never commit signing keys or private credentials.
+
+Apply and validate the new database migration before releasing the app:
+
+```powershell
+# From the repository root
+npm run db:test
+npx supabase db push
+npm run db:bundle
+```
+
+`0050` is forward-only and does not restore the retired organizer marketplace, role enum value, payouts or commissions. The existing website is still the sole authorization console. Review access changes in the existing **Activity log** section. Administrator account deletion uses the existing anonymization flow, preserving transaction and check-in history.
+
+## 11. Not included
+
+Live Stripe TEST checkout/webhook delivery, Brevo delivery and deployed Supabase secrets require production-like credentials and have not been tested here. The public event grid, detail pages and carousel read the admin-managed showcase; there are no bundled sample-event fallbacks. Preserved DEMO / TEST PDFs are not valid for paid event entry.
