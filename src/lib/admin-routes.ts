@@ -79,7 +79,6 @@ export function isRetiredAdminPath(path: string): boolean {
   return (
     path === "admin" ||
     path.startsWith("admin/") ||
-    path === "staff-access" ||
-    path === "staff-invite"
+    path === "staff-access"
   );
 }
