@@ -48,8 +48,35 @@ export type StaffView = {
   full_name: string | null;
   email: string | null;
   roles: string[];
+  app_access_role: "organizer" | "scanner" | null;
+  app_access_status: "active" | "revoked" | null;
+  organizer_events: Array<{
+    event_id: string;
+    title: string;
+    can_scan: boolean;
+    can_manage_staff: boolean;
+    active: boolean;
+  }>;
 };
-export type StaffData = { staff: StaffView[]; invitations: InvitationRow[] };
+export type StaffData = {
+  staff: StaffView[];
+  invitations: InvitationRow[];
+  events: Array<{ id: string; title: string }>;
+  scannerAssignments: Array<{
+    user_id: string;
+    name: string;
+    event_title: string;
+    permission: string;
+    status: string;
+  }>;
+  scanActivity: Array<{
+    event_title: string;
+    ticket_number: string | null;
+    scanner_name: string;
+    outcome: string;
+    scanned_at: string;
+  }>;
+};
 
 function formatMoney(amount: number, currency: string): string {
   try {
@@ -434,21 +461,44 @@ export async function fetchActivity(): Promise<ActivityView[]> {
 
 export async function fetchStaff(): Promise<StaffData> {
   const client = requireSupabase();
-  const [profiles, assignments, roles, invitations] = await Promise.all([
+  const [profiles, assignments, roles, invitations, appAccess, organizerEvents, events, scanners, scanActivity, tickets] = await Promise.all([
     client.from("profiles").select("id, full_name, email").order("created_at", { ascending: false }),
     client.from("user_roles").select("user_id, role_id"),
     client.from("roles").select("id, name"),
     client.from("admin_invitations").select("*").order("created_at", { ascending: false }),
+    client.from("organizer_app_access").select("user_id, access_role, status"),
+    client.from("organizer_app_event_assignments")
+      .select("event_id, user_id, can_scan, can_manage_staff, status"),
+    client.from("events").select("id, title").order("starts_at", { ascending: true }),
+    client.from("event_staff").select("event_id, user_id, permission, status"),
+    client.from("organizer_app_scan_activity").select("event_id, ticket_id, scanned_by, outcome, created_at").order("created_at", { ascending: false }).limit(100),
+    client.from("tickets").select("id, ticket_number"),
   ]);
-  for (const result of [profiles, assignments, roles, invitations]) {
+  for (const result of [profiles, assignments, roles, invitations, appAccess, organizerEvents, events, scanners, scanActivity, tickets]) {
     if (result.error) throw new Error(result.error.message);
   }
   const roleNames = new Map((roles.data ?? []).map((row) => [row.id, row.name]));
+  const profileNames = new Map((profiles.data ?? []).map((row) => [row.id, row.full_name ?? row.email ?? "Unnamed"]));
+  const eventNames = new Map((events.data ?? []).map((row) => [row.id, row.title]));
+  const ticketNumbers = new Map((tickets.data ?? []).map((row) => [row.id, row.ticket_number]));
   const rolesByUser = new Map<string, string[]>();
   for (const row of assignments.data ?? []) {
     const name = roleNames.get(row.role_id);
     if (!name) continue;
     rolesByUser.set(row.user_id, [...(rolesByUser.get(row.user_id) ?? []), name]);
+  }
+  const accessByUser = new Map((appAccess.data ?? []).map((row) => [row.user_id, row]));
+  const eventsByUser = new Map<string, StaffView["organizer_events"]>();
+  for (const row of organizerEvents.data ?? []) {
+    const list = eventsByUser.get(row.user_id) ?? [];
+    list.push({
+      event_id: row.event_id,
+      title: eventNames.get(row.event_id) ?? "Unknown event",
+      can_scan: row.can_scan,
+      can_manage_staff: row.can_manage_staff,
+      active: row.status === "active",
+    });
+    eventsByUser.set(row.user_id, list);
   }
   return {
     staff: (profiles.data ?? []).map((profile) => ({
@@ -456,9 +506,57 @@ export async function fetchStaff(): Promise<StaffData> {
       full_name: profile.full_name,
       email: profile.email,
       roles: rolesByUser.get(profile.id) ?? [],
+      app_access_role: (accessByUser.get(profile.id)?.access_role as "organizer" | "scanner" | undefined) ?? null,
+      app_access_status: (accessByUser.get(profile.id)?.status as "active" | "revoked" | undefined) ?? null,
+      organizer_events: eventsByUser.get(profile.id) ?? [],
     })),
     invitations: invitations.data ?? [],
+    events: events.data ?? [],
+    scannerAssignments: (scanners.data ?? []).map((row) => ({
+      user_id: row.user_id,
+      name: profileNames.get(row.user_id) ?? "Unknown staff",
+      event_title: eventNames.get(row.event_id) ?? "Unknown event",
+      permission: row.permission,
+      status: row.status,
+    })),
+    scanActivity: (scanActivity.data ?? []).map((row) => ({
+      event_title: eventNames.get(row.event_id) ?? "Unknown event",
+      ticket_number: row.ticket_id ? ticketNumbers.get(row.ticket_id) ?? null : null,
+      scanner_name: row.scanned_by ? profileNames.get(row.scanned_by) ?? "Former staff" : "Former staff",
+      outcome: row.outcome,
+      scanned_at: row.created_at,
+    })),
   };
+}
+
+export async function setOrganizerAppAccess(
+  userId: string,
+  role: "organizer" | "scanner",
+  enabled: boolean,
+): Promise<void> {
+  const { error } = await requireSupabase().rpc("admin_set_organizer_app_access", {
+    p_user_id: userId,
+    p_access_role: role,
+    p_enabled: enabled,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function setOrganizerEventAssignment(input: {
+  userId: string;
+  eventId: string;
+  canScan: boolean;
+  canManageStaff: boolean;
+  enabled: boolean;
+}): Promise<void> {
+  const { error } = await requireSupabase().rpc("admin_assign_organizer_event", {
+    p_user_id: input.userId,
+    p_event_id: input.eventId,
+    p_can_scan: input.canScan,
+    p_can_manage_staff: input.canManageStaff,
+    p_enabled: input.enabled,
+  });
+  if (error) throw new Error(error.message);
 }
 
 export async function updateEvent(id: string, patch: Tables["events"]["Update"]): Promise<void> {

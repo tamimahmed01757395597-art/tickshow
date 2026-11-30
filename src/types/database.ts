@@ -1,7 +1,7 @@
 /**
  * TickShow database types.
  *
- * Hand-authored to match supabase/migrations/0001-0026. After linking a real
+ * Hand-authored to match supabase/migrations/0001-0050. After linking a real
  * Supabase project you can regenerate this file with `npm run db:types:remote`.
  */
 
@@ -281,6 +281,99 @@ export type Database = {
           assigned_by?: string | null;
           created_at?: string;
           updated_at?: string;
+        }
+      >;
+      organizer_app_access: Table<
+        {
+          user_id: string;
+          access_role: "organizer" | "scanner";
+          status: "active" | "revoked";
+          granted_by: string | null;
+          revoked_by: string | null;
+          granted_at: string;
+          revoked_at: string | null;
+          updated_at: string;
+        },
+        {
+          user_id: string;
+          access_role: "organizer" | "scanner";
+          status?: "active" | "revoked";
+          granted_by?: string | null;
+          revoked_by?: string | null;
+          granted_at?: string;
+          revoked_at?: string | null;
+          updated_at?: string;
+        },
+        {
+          user_id?: string;
+          access_role?: "organizer" | "scanner";
+          status?: "active" | "revoked";
+          granted_by?: string | null;
+          revoked_by?: string | null;
+          granted_at?: string;
+          revoked_at?: string | null;
+          updated_at?: string;
+        }
+      >;
+      organizer_app_event_assignments: Table<
+        {
+          event_id: string;
+          user_id: string;
+          can_scan: boolean;
+          can_manage_staff: boolean;
+          status: "active" | "revoked";
+          assigned_by: string | null;
+          created_at: string;
+          updated_at: string;
+          revoked_at: string | null;
+        },
+        {
+          event_id: string;
+          user_id: string;
+          can_scan?: boolean;
+          can_manage_staff?: boolean;
+          status?: "active" | "revoked";
+          assigned_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          revoked_at?: string | null;
+        },
+        {
+          event_id?: string;
+          user_id?: string;
+          can_scan?: boolean;
+          can_manage_staff?: boolean;
+          status?: "active" | "revoked";
+          assigned_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          revoked_at?: string | null;
+        }
+      >;
+      organizer_app_scan_activity: Table<
+        {
+          id: string;
+          event_id: string;
+          ticket_id: string | null;
+          scanned_by: string | null;
+          outcome: string;
+          created_at: string;
+        },
+        {
+          id?: string;
+          event_id: string;
+          ticket_id?: string | null;
+          scanned_by?: string | null;
+          outcome: string;
+          created_at?: string;
+        },
+        {
+          id?: string;
+          event_id?: string;
+          ticket_id?: string | null;
+          scanned_by?: string | null;
+          outcome?: string;
+          created_at?: string;
         }
       >;
       ticket_types: Table<
@@ -1195,6 +1288,93 @@ export type Database = {
       };
       admin_set_account_status: {
         Args: { p_user_id: string; p_status: Database["public"]["Enums"]["account_status"] };
+        Returns: undefined;
+      };
+      admin_set_organizer_app_access: {
+        Args: { p_user_id: string; p_access_role: string; p_enabled: boolean };
+        Returns: undefined;
+      };
+      admin_assign_organizer_event: {
+        Args: {
+          p_user_id: string;
+          p_event_id: string;
+          p_can_scan?: boolean;
+          p_can_manage_staff?: boolean;
+          p_enabled?: boolean;
+        };
+        Returns: undefined;
+      };
+      organizer_app_context: { Args: Record<string, never>; Returns: Json };
+      organizer_app_list_events: {
+        Args: Record<string, never>;
+        Returns: {
+          event_id: string;
+          title: string;
+          cover_image_url: string | null;
+          starts_at: string;
+          ends_at: string;
+          venue_name: string | null;
+          venue_address: string | null;
+          status: Database["public"]["Enums"]["event_status"];
+          tickets_sold: number;
+          tickets_checked_in: number;
+          can_scan: boolean;
+          can_manage_staff: boolean;
+        }[];
+      };
+      organizer_app_event_summary: {
+        Args: { p_event_id: string };
+        Returns: {
+          event_id: string;
+          title: string;
+          starts_at: string;
+          ends_at: string;
+          venue_name: string | null;
+          venue_address: string | null;
+          status: Database["public"]["Enums"]["event_status"];
+          tickets_sold: number;
+          tickets_valid: number;
+          tickets_checked_in: number;
+          can_scan: boolean;
+          can_manage_staff: boolean;
+        }[];
+      };
+      organizer_app_scan: {
+        Args: { p_event_id: string; p_ticket_id: string; p_ticket_token: string };
+        Returns: {
+          outcome: string;
+          event_title: string | null;
+          ticket_number: string | null;
+          booking_reference: string | null;
+          checked_in_at: string | null;
+          previous_checkin_at: string | null;
+        }[];
+      };
+      organizer_app_scan_history: {
+        Args: { p_event_id: string; p_limit?: number };
+        Returns: {
+          ticket_number: string | null;
+          scanner_name: string;
+          result: string;
+          scanned_at: string;
+        }[];
+      };
+      organizer_app_list_staff: {
+        Args: { p_event_id: string };
+        Returns: {
+          user_id: string;
+          full_name: string;
+          permission: string;
+          status: string;
+          assigned_at: string;
+        }[];
+      };
+      organizer_app_search_staff: {
+        Args: { p_event_id: string; p_query: string };
+        Returns: { user_id: string; full_name: string }[];
+      };
+      organizer_app_set_staff: {
+        Args: { p_event_id: string; p_staff_user_id: string; p_enabled: boolean };
         Returns: undefined;
       };
       admin_delete_user: {
