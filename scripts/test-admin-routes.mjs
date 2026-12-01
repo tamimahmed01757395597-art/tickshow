@@ -65,7 +65,6 @@ check("old admin URLs are retired, not redirected", () => {
     "admin/events",
     "admin/settings",
     "staff-access",
-    "staff-invite",
   ]) {
     assert.equal(isRetiredAdminPath(path), true, path);
   }
@@ -84,6 +83,7 @@ check("non-admin routes are untouched", () => {
     "signup",
     "forgot-password",
     "reset-password",
+    "staff-invite",
   ]) {
     assert.equal(isRetiredAdminPath(path), false, path);
     assert.equal(isAdminRoutePath(path), false, path);
