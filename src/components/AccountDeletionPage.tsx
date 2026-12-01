@@ -54,7 +54,9 @@ export default function AccountDeletionPage() {
             </p>
             {!user ? (
               <>
-                <p className="auth-error" role="alert">Sign in to delete your account.</p>
+                <p className="auth-error" role="alert">
+                  Sign in to delete your account. If login says your email is not confirmed, confirm it from the latest email first.
+                </p>
                 <a className="button button-primary auth-submit" href="#/login?next=account/delete">
                   Log in
                 </a>

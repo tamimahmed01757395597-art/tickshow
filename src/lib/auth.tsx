@@ -31,6 +31,7 @@ type AuthContextValue = {
   isAdmin: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<{ needsConfirmation: boolean }>;
+  resendConfirmation: (email: string, returnTo?: string) => Promise<void>;
   requestPasswordReset: (email: string, returnTo?: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   updateProfileName: (fullName: string) => Promise<void>;
@@ -172,6 +173,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refresh],
   );
 
+  const resendConfirmation = useCallback(async (email: string, returnTo?: string) => {
+    const { error } = await requireSupabase().auth.resend({
+      type: "signup",
+      email: email.trim(),
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback?flow=confirm${
+          returnTo ? `&next=${encodeURIComponent(returnTo)}` : ""
+        }`,
+      },
+    });
+    if (error) throw error;
+  }, []);
+
   const requestPasswordReset = useCallback(async (email: string, returnTo?: string) => {
     const { error } = await requireSupabase().auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/auth/callback?flow=recovery${
@@ -240,6 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: roles.includes("admin"),
       signIn,
       signUp,
+      resendConfirmation,
       requestPasswordReset,
       updatePassword,
       updateProfileName,
@@ -253,6 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       roles,
       signIn,
       signUp,
+      resendConfirmation,
       requestPasswordReset,
       updatePassword,
       updateProfileName,

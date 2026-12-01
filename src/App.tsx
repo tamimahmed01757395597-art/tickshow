@@ -549,10 +549,12 @@ function destinationHash(destination: string) {
 function AuthPage({ mode }: { mode: AuthMode }) {
   const isStaff = mode.startsWith("staff-");
   const isLogin = mode.endsWith("login");
-  const { configured, signIn, signUp, refresh } = useAuth();
+  const { configured, signIn, signUp, resendConfirmation, refresh } = useAuth();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
+  const [confirmationEmail, setConfirmationEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const destination = isStaff ? ADMIN_BASE_PATH : requestedDestination();
 
@@ -560,6 +562,7 @@ function AuthPage({ mode }: { mode: AuthMode }) {
     event.preventDefault();
     setError("");
     setNotice("");
+    setConfirmationEmail("");
     if (!configured) {
       setError("Supabase is not configured. Add the public Supabase URL and anon key, then redeploy.");
       return;
@@ -601,9 +604,33 @@ function AuthPage({ mode }: { mode: AuthMode }) {
       }
       window.location.hash = destinationHash(destination);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
+      if (
+        isLogin &&
+        caught instanceof Error &&
+        "code" in caught &&
+        caught.code === "email_not_confirmed"
+      ) {
+        setConfirmationEmail(email.trim());
+        setError("Your email is not confirmed yet. Open the latest confirmation email or resend it below.");
+      } else {
+        setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
+      }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    setError("");
+    setNotice("");
+    setResendingConfirmation(true);
+    try {
+      await resendConfirmation(confirmationEmail, destination);
+      setNotice("A new confirmation email was sent. Open the newest message and follow its link to finish confirming your email.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The confirmation email could not be sent. Please try again.");
+    } finally {
+      setResendingConfirmation(false);
     }
   };
 
@@ -703,6 +730,16 @@ function AuthPage({ mode }: { mode: AuthMode }) {
               </button>
             </form>
             {error && <p className="auth-error" id="auth-error" role="alert">{error}</p>}
+            {confirmationEmail && (
+              <button
+                className="button button-dark auth-submit"
+                type="button"
+                onClick={() => void handleResendConfirmation()}
+                disabled={resendingConfirmation}
+              >
+                {resendingConfirmation ? "Sending confirmation…" : "Resend confirmation email"}
+              </button>
+            )}
             {notice && <p className="auth-notice" id="auth-notice" role="status">{notice}</p>}
             {!configured && (
               <p className="auth-error" role="alert">
@@ -1385,7 +1422,7 @@ function App() {
   }
   if (route.name === "account-delete") {
     if (authLoading) return <div className="account-empty">Loading account…</div>;
-    return user ? <AccountDeletionPage /> : <ErrorPage code="401" />;
+    return <AccountDeletionPage />;
   }
   if (route.name === "account") {
     if (authLoading) return <div className="account-empty">Loading account…</div>;
