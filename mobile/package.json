@@ -11,6 +11,7 @@
     "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "build:apk": "eas build --profile preview --platform android",
+    "build:apk:production": "eas build --profile production-apk --platform android",
     "build:android": "eas build --profile production --platform android"
   },
   "dependencies": {
