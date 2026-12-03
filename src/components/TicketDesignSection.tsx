@@ -212,7 +212,9 @@ export default function TicketDesignSection() {
     const loadAssets = async () => {
       try {
         const [logo, background] = await Promise.all([
-          design.logoPath ? api.getTicketDesignAssetUrl(design.logoPath) : Promise.resolve(""),
+          design.logoPath
+            ? api.getTicketDesignAssetUrl(design.logoPath)
+            : Promise.resolve("/TickShow-Logo.png"),
           design.backgroundImagePath
             ? api.getTicketDesignAssetUrl(design.backgroundImagePath)
             : selected?.ticket_design_image_path && !clearLegacyBackground

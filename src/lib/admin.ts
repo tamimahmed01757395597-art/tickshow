@@ -330,6 +330,9 @@ export async function uploadTicketDesignAsset(
 }
 
 export async function getTicketDesignAssetUrl(path: string): Promise<string> {
+  if (path === "tickshow-default-logo") {
+    return "/TickShow-Logo.png";
+  }
   const { data, error } = await requireSupabase()
     .storage.from("ticket-design-assets")
     .createSignedUrl(path, 600);

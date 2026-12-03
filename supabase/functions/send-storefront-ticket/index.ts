@@ -150,6 +150,7 @@ async function loadAssets(
   ] as const) {
     const path = design[field];
     if (!path) continue;
+    if (path === "tickshow-default-logo") continue;
     const { data, error } = await serviceClient.storage
       .from("ticket-design-assets")
       .download(path);

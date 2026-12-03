@@ -3,12 +3,12 @@
     "name": "TickShow Organizer",
     "slug": "tickshow-organizer",
     "scheme": "tickshoworganizer",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
     "splash": {
-      "backgroundColor": "#070907",
+      "backgroundColor": "#000000",
       "image": "./assets/splash.png",
       "imageWidth": 230
     },
@@ -21,8 +21,9 @@
     },
     "android": {
       "package": "com.tickshow.organizer",
+      "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#070907",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "permissions": ["android.permission.CAMERA"]
