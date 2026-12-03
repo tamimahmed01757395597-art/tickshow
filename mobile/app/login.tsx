@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
 import { Link } from "expo-router";
 import { Button, Card, Eyebrow, Screen, Title, Body, colors } from "@/components/ui";
 import { useOrganizer } from "@/providers/OrganizerProvider";
@@ -33,6 +33,12 @@ export default function LoginScreen() {
     <Screen scroll>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "center", gap: 28 }}>
         <View style={{ gap: 12 }}>
+          <Image
+            source={require("../assets/logo.png")}
+            resizeMode="contain"
+            style={{ width: 190, height: 70, marginBottom: 8 }}
+            accessibilityLabel="TickShow"
+          />
           <Eyebrow>TICKSHOW · EVENT OPERATIONS</Eyebrow>
           <Title style={{ fontSize: 36, lineHeight: 42 }}>Organizer</Title>
           <Body style={{ color: colors.muted }}>The front door for your event team.</Body>
