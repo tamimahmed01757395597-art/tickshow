@@ -49,7 +49,7 @@ export const DEFAULT_TICKET_DESIGN: TicketDesign = {
   backgroundColor: "#fffdf6",
   primaryColor: "#f2c744",
   secondaryColor: "#111111",
-  logoPath: null,
+  logoPath: "tickshow-default-logo",
   logoFit: "contain",
   logoScale: 1,
   logoOffsetX: 0,

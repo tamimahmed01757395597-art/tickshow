@@ -194,27 +194,10 @@ body.has-announcement .section-anchor {
 }
 
 .brand-mark {
-  width: 28px;
-  height: 28px;
+  width: 120px;
+  height: 34px;
+  object-fit: contain;
   flex: 0 0 auto;
-  color: var(--accent);
-}
-
-.brand-word {
-  display: inline-flex;
-  align-items: baseline;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-.brand-word span:last-child {
-  color: var(--accent);
-}
-
-.site-header.is-scrolled .brand-word span:last-child {
-  color: var(--accent);
 }
 
 .desktop-nav {
