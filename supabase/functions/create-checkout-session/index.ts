@@ -1,8 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@17.7.0";
-import { z } from "npm:zod@3.24.2";
+import { z } from "npm:zod@4.6.7";
 import {
-  allowRequest,
+  allowSharedRequest,
   allowedOrigins,
   corsHeaders,
   isOriginAllowed,
@@ -80,14 +80,14 @@ export default {
       if (!email) {
         return json({ error: "Your account needs a verified email before checkout." }, 400, headers);
       }
-      if (!allowRequest(`checkout:${authData.user.id}`, 8, 60_000)) {
-        return json({ error: "Too many checkout attempts. Try again in a minute." }, 429, headers);
-      }
-  
-      const input = bodySchema.parse(await readBoundedJson(request, 8 * 1024));
       const serviceClient = createClient(env.supabaseUrl, env.serviceRoleKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
+      if (!(await allowSharedRequest(serviceClient, `checkout:${authData.user.id}`, 8, 60))) {
+        return json({ error: "Too many checkout attempts. Try again in a minute." }, 429, headers);
+      }
+
+      const input = bodySchema.parse(await readBoundedJson(request, 8 * 1024));
       const { data: order, error: orderError } = await serviceClient.rpc(
         "create_stripe_checkout_order",
         {

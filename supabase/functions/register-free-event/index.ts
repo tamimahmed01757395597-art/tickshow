@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { z } from "npm:zod@3.24.2";
+import { z } from "npm:zod@4.6.7";
 import {
-  allowRequest,
+  allowSharedRequest,
   allowedOrigins,
   corsHeaders,
   isOriginAllowed,
@@ -94,14 +94,14 @@ export default {
       if (!email) {
         return json({ error: "Your account needs a verified email before registration." }, 400, headers);
       }
-      if (!allowRequest(`free-registration:${authData.user.id}`, 8, 10 * 60_000)) {
+      const serviceClient = createClient(env.supabaseUrl, env.serviceRoleKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      if (!(await allowSharedRequest(serviceClient, `free-registration:${authData.user.id}`, 8, 600))) {
         return json({ error: "Too many registration attempts. Try again shortly." }, 429, headers);
       }
 
       const input = bodySchema.parse(await readBoundedJson(request, 8 * 1024));
-      const serviceClient = createClient(env.supabaseUrl, env.serviceRoleKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
       const { data, error } = await serviceClient.rpc("create_free_registration_order", {
         p_event_slug: input.eventSlug,
         p_quantity: input.quantity,

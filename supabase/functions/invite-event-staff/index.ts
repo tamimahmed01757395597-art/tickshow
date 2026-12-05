@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { z } from "npm:zod@3.24.2";
+import { z } from "npm:zod@4.6.7";
 import {
-  allowRequest,
+  allowSharedRequest,
   allowedOrigins,
   corsHeaders,
   isOriginAllowed,
@@ -76,11 +76,12 @@ export default {
     try {
       const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim() ?? "";
       const anonKey = Deno.env.get("SUPABASE_ANON_KEY")?.trim() ?? "";
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim() ?? "";
       const brevoApiKey = Deno.env.get("BREVO_API_KEY")?.trim() ?? "";
       const fromEmail = Deno.env.get("BREVO_FROM_EMAIL")?.trim() ?? "";
       const fromName = Deno.env.get("BREVO_FROM_NAME")?.trim() || "TickShow";
       const siteUrl = Deno.env.get("SITE_URL")?.trim() ?? "";
-      if (!supabaseUrl || !anonKey || !brevoApiKey || !fromEmail || !siteUrl) {
+      if (!supabaseUrl || !anonKey || !serviceRoleKey || !brevoApiKey || !fromEmail || !siteUrl) {
         throw new Error("Staff email invitation configuration is incomplete.");
       }
       const site = new URL(siteUrl);
@@ -95,7 +96,10 @@ export default {
       });
       const { data: authData, error: authError } = await userClient.auth.getUser(token);
       if (authError || !authData.user) throw new Error("Sign in to invite event staff.");
-      if (!allowRequest(`staff-invitation:${authData.user.id}`, 5, 10 * 60_000)) {
+      const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      if (!(await allowSharedRequest(serviceClient, `staff-invitation:${authData.user.id}`, 5, 600))) {
         return json({ error: "Too many invitations. Try again in a few minutes." }, 429, headers);
       }
 

@@ -60,9 +60,24 @@ supabase/migrations/
   0033_custom_ticket_designs_and_paid_delivery.sql
    0034_paid_ticket_resend_reissue.sql
   0035_stripe_test_checkout_and_api_hardening.sql
+   0036_repair_ticket_inventory.sql
+   0037_repair_event_public_helper.sql
+   0038_publish_visible_storefront_events.sql
+   0039_raise_robiul_price_to_stripe_minimum.sql
+   0040_repair_missing_security_helpers_and_policies.sql
+   0041_admin_access_guard.sql
+   0042_admin_user_management_and_event_cancellation.sql
+   0043_rejected_event_status_sync.sql
+   0044_ticket_logo_fit_defaults.sql
+   0045_ticket_background_fit_defaults.sql
+   0046_ticket_background_custom_placement.sql
+   0047_editable_platform_settings.sql
    0048_free_event_registration_and_admin_limits.sql
    0049_free_registration_public_date_gate.sql
    0050_organizer_mobile_app.sql
+   0051_organizer_staff_email_invites.sql
+   0052_replace_event_ticket_logos.sql
+   0053_shared_rate_limits_and_profile_email_guard.sql
 supabase/functions/create-checkout-session/index.ts
 supabase/functions/register-free-event/index.ts
 supabase/functions/stripe-webhook/index.ts
@@ -88,7 +103,7 @@ All application tables use UUID primary keys, `timestamptz` timestamps, explicit
 | Verification | `tickets`, `ticket_checkins`, `organizer_app_scan_activity` |
 | Finance | `refunds` |
 | Storefront showcase | `storefront_events`, `storefront_bookings`, `storefront_tickets` |
-| Additional | `notifications`, `reviews`, `platform_settings`, `audit_logs` |
+| Additional | `notifications`, `reviews`, `platform_settings`, `audit_logs`, `api_rate_limits` |
 
 `event_staff` provides explicit per-event scanner assignments. `organizer_app_access` is provisioned only by the existing website administrator; `organizer_app_event_assignments` scopes organizer permissions to specific events. The mobile app uses protected RPCs rather than direct table reads or writes. `event_lineup_items` mirrors the existing frontend lineup structure. `storefront_events` supplies the public grid, event detail pages and coverflow carousel. An administrator enters the organizer name as plain text in the event editor; with start/end times and capacity, the showcase record creates a linked draft/pending catalog event and General Admission inventory. Editing the showcase record keeps its linked event and ticket inventory synchronized. Older showcase rows stay unlinked until those operational details are supplied. Removing a showcase row does not delete its normalized event.
 
@@ -114,7 +129,9 @@ Migration `0030` links complete but previously unlinked showcase records to the 
 
 Migration `0031` provides the admin Events page with an administrator-only catalog read function, so event rows are not silently hidden by stale or incomplete SELECT policies.
 
-Migration `0032` stores Contact and Booking support form submissions in a private admin inbox. Visitors can submit messages but cannot read them; administrators can review and update their status in **Support**. This inbox does not send email notifications.
+Migration `0032` stores Contact and Booking support form submissions in a private admin inbox. Visitors can submit messages but cannot read them; administrators can review and update their status in **Support**. This inbox does not send email notifications. Migration `0053` rate-limits support submissions per sender (five per ten minutes) using the shared limiter.
+
+Migration `0053` moves Edge Function rate limiting out of per-isolate memory and into `api_rate_limits`, so checkout, free registration, paid-ticket email and staff invitations share one global fixed-window limit across all Edge Function isolates and regions. The limiter is readable and callable only by `service_role`, and profile owners can no longer change the email address stored on their profile; only an administrator/service-role caller may do that.
 
 ### Important invariants
 

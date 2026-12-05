@@ -427,13 +427,13 @@ async function testSchema() {
     `SELECT count(*) FROM information_schema.tables
      WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`,
   );
-  ok("all application tables created", tableCount === 30, `found ${tableCount}`);
+  ok("all application tables created", tableCount === 31, `found ${tableCount}`);
 
   const rlsCount = await count(
     `SELECT count(*) FROM pg_tables
      WHERE schemaname = 'public' AND rowsecurity = true`,
   );
-  ok("RLS enabled on all application tables", rlsCount === 30, `found ${rlsCount}`);
+  ok("RLS enabled on all application tables", rlsCount === 31, `found ${rlsCount}`);
   const designBucket = await q(
     "SELECT public FROM storage.buckets WHERE id = 'ticket-design-assets'",
   );
@@ -727,6 +727,14 @@ async function testRls() {
        VALUES ($1, $2, 5, 'Self approved', 'approved')`,
       [EVENT.draftA, USER.customerA],
     );
+    await expectError(
+      "customer cannot change the email on their profile",
+      "UPDATE public.profiles SET email = 'hijacked@tickshow.test' WHERE id = $1",
+      [USER.customerA],
+    );
+    await q("UPDATE public.profiles SET full_name = 'Customer A' WHERE id = $1", [USER.customerA]);
+    const ownName = await q("SELECT full_name FROM public.profiles WHERE id = $1", [USER.customerA]);
+    ok("customer can still update their display name", ownName.rows[0]?.full_name === "Customer A");
   });
 
   await asAuth(USER.customerB, "customer-b@tickshow.test", async () => {
@@ -836,8 +844,54 @@ async function testSupportMessages() {
   });
 }
 
+async function testSharedRateLimits() {
+  console.log("\n[4] Shared rate limits");
+
+  await asService(async () => {
+    const first = await q("SELECT public.consume_rate_limit($1, 2, 60) AS allowed", [
+      "test:shared-limit",
+    ]);
+    const second = await q("SELECT public.consume_rate_limit($1, 2, 60) AS allowed", [
+      "test:shared-limit",
+    ]);
+    const third = await q("SELECT public.consume_rate_limit($1, 2, 60) AS allowed", [
+      "test:shared-limit",
+    ]);
+    const other = await q("SELECT public.consume_rate_limit($1, 1, 60) AS allowed", [
+      "test:other-limit",
+    ]);
+    ok(
+      "the shared limiter allows the configured number of requests and rejects the next one",
+      first.rows[0]?.allowed === true &&
+        second.rows[0]?.allowed === true &&
+        third.rows[0]?.allowed === false,
+      JSON.stringify({ first: first.rows[0], second: second.rows[0], third: third.rows[0] }),
+    );
+    ok("shared rate-limit buckets are isolated by key", other.rows[0]?.allowed === true);
+  });
+
+  await asAnon(async () => {
+    await expectError(
+      "anonymous clients cannot call the shared rate limiter directly",
+      "SELECT public.consume_rate_limit('anon-direct', 1, 60)",
+    );
+    for (let index = 0; index < 5; index += 1) {
+      await q(
+        `INSERT INTO public.support_messages (sender_email, form_type, message)
+         VALUES ('rate-limit@tickshow.test', 'contact', $1)`,
+        [`Rate limit test ${index}`],
+      );
+    }
+    await expectError(
+      "the support form is rate limited per sender",
+      `INSERT INTO public.support_messages (sender_email, form_type, message)
+       VALUES ('rate-limit@tickshow.test', 'contact', 'One message too many')`,
+    );
+  });
+}
+
 async function testAdminInvitations() {
-  console.log("\n[4] Invite-only admin registration");
+  console.log("\n[5] Invite-only admin registration");
   const invitee = id(7);
   const inviteHash = "c".repeat(64);
 
@@ -901,7 +955,7 @@ async function testAdminInvitations() {
 }
 
 async function testAdminManagement() {
-  console.log("\n[5] Controlled administrative management");
+  console.log("\n[6] Controlled administrative management");
 
   await asService(async () => {
     const paid = await q(
@@ -1080,7 +1134,7 @@ async function testAdminManagement() {
 }
 
 async function testStorefrontShowcase() {
-  console.log("\n[6] Storefront showcase management");
+  console.log("\n[7] Storefront showcase management");
 
   await asService(async () => {
     await q(
@@ -1309,7 +1363,7 @@ async function testStorefrontShowcase() {
 }
 
 async function testStorefrontBookings() {
-  console.log("\n[7] Retired demo bookings and private legacy tickets");
+  console.log("\n[8] Retired demo bookings and private legacy tickets");
   let primaryBookingReference = "";
   let firstTicketId = "";
   const firstTicketToken = "a".repeat(64);
@@ -1519,7 +1573,7 @@ async function testStorefrontBookings() {
 }
 
 async function testStripeCheckoutAndWebhooks() {
-  console.log("\n[8] Stripe TEST MODE checkout and signed webhook state transitions");
+  console.log("\n[9] Stripe TEST MODE checkout and signed webhook state transitions");
   const stripePrice = 1750;
   const payableAmountMinor = stripePrice * 2 * 100;
   let payableOrderId = "";
@@ -1797,7 +1851,7 @@ async function testStripeCheckoutAndWebhooks() {
 }
 
 async function testFreeEventRegistration() {
-  console.log("\n[9] Free event registration and admin booking limits");
+  console.log("\n[10] Free event registration and admin booking limits");
   const freeTicketType = id(302);
   let freeOrderId = "";
 
@@ -1951,7 +2005,7 @@ async function testFreeEventRegistration() {
 }
 
 async function testAccountDeletion() {
-  console.log("\n[10] Customer account deletion");
+  console.log("\n[11] Customer account deletion");
 
   await asAnon(async () => {
     await expectError(
@@ -1989,7 +2043,7 @@ async function testAccountDeletion() {
 }
 
 async function testAdminAccessGuard() {
-  console.log("\n[11] Hidden admin route server-side access guard");
+  console.log("\n[12] Hidden admin route server-side access guard");
 
   await asAnon(async () => {
     await expectError(
@@ -2027,7 +2081,7 @@ async function testAdminAccessGuard() {
 }
 
 async function testAdminUserManagementAndCancellation() {
-  console.log("\n[12] Admin user management and cancelled-show propagation");
+  console.log("\n[13] Admin user management and cancelled-show propagation");
 
   const removable = id(120);
   const removableOrder = id(420);
@@ -2190,7 +2244,7 @@ async function testAdminUserManagementAndCancellation() {
 }
 
 async function testPlatformSettingsInitial() {
-  console.log("\n[13] Platform settings administration");
+  console.log("\n[14] Platform settings administration");
 
   await asAnon(async () => {
     await expectError(
@@ -2202,7 +2256,7 @@ async function testPlatformSettingsInitial() {
 }
 
 async function testOrganizerMobileApp() {
-    console.log("\n[14] Administrator-provisioned Organizer app access and atomic check-in");
+    console.log("\n[15] Administrator-provisioned Organizer app access and atomic check-in");
 
     const mobileTicket = id(910);
     const mobileOrder = id(911);
@@ -2606,6 +2660,7 @@ async function run() {
   await testSchema();
   await testRls();
   await testSupportMessages();
+  await testSharedRateLimits();
   await testAdminInvitations();
   await testAdminManagement();
   await testStorefrontShowcase();

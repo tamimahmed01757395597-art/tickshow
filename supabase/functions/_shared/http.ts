@@ -42,11 +42,13 @@ export function isOriginAllowed(origins: Set<string>, request: Request): boolean
   return !origin || origins.has(origin);
 }
 
-// Per-isolate limiter. Supabase Edge Functions scale this with traffic; for a
-// cross-region hard limit, pair it with the platform/WAF rate limiter.
+// Per-isolate limiter. This is only a cheap first line of defense for traffic
+// that cannot be keyed against the shared store yet (for example an
+// unauthenticated flood of Stripe webhook requests). Do not use it as the
+// authoritative limit for authenticated user actions.
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
-export function allowRequest(key: string, limit: number, windowMs: number): boolean {
+export function allowIsolateRequest(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
   for (const [bucketKey, bucket] of buckets) {
     if (bucket.resetAt <= now) buckets.delete(bucketKey);
@@ -59,6 +61,35 @@ export function allowRequest(key: string, limit: number, windowMs: number): bool
   if (bucket.count >= limit) return false;
   bucket.count += 1;
   return true;
+}
+
+type RateLimitClient = {
+  rpc: (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => PromiseLike<{ data: unknown; error: unknown }>;
+};
+
+// Shared, database-backed limiter. Every Edge Function isolate (and every
+// region) consumes from the same `api_rate_limits` row, so the limit survives
+// isolate restarts and is not multiplied by the number of warm instances.
+// Fails closed if the limiter store is unavailable.
+export async function allowSharedRequest(
+  client: RateLimitClient,
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  const { data, error } = await client.rpc("consume_rate_limit", {
+    p_key: key,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  });
+  if (error) {
+    console.error("Shared rate-limit check failed:", error);
+    return false;
+  }
+  return data === true;
 }
 
 export async function readBoundedJson(

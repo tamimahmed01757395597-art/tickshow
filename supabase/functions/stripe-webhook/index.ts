@@ -1,8 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@17.7.0";
-import { z } from "npm:zod@3.24.2";
+import { z } from "npm:zod@4.6.7";
 import {
-  allowRequest,
+  allowIsolateRequest,
   allowedOrigins,
   corsHeaders,
   json,
@@ -17,7 +17,7 @@ const sessionSchema = z.object({
   amount_total: z.number().int().nonnegative().nullable(),
   currency: z.string().min(3).max(3),
   client_reference_id: z.string().nullable().optional(),
-  metadata: z.record(z.string()).default({}),
+  metadata: z.record(z.string(), z.string()).default({}),
   payment_intent: z.union([z.string(), z.object({ id: z.string() })]).nullable().optional(),
 });
 
@@ -25,7 +25,7 @@ const intentSchema = z.object({
   id: z.string().min(1),
   amount_received: z.number().int().nonnegative(),
   currency: z.string().min(3).max(3),
-  metadata: z.record(z.string()).default({}),
+  metadata: z.record(z.string(), z.string()).default({}),
 });
 
 const HANDLED_EVENTS = new Set([
@@ -55,7 +55,7 @@ export default {
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       request.headers.get("x-real-ip") ||
       "unknown";
-    if (!allowRequest(`stripe-webhook:${clientKey}`, 300, 60_000)) {
+    if (!allowIsolateRequest(`stripe-webhook:${clientKey}`, 300, 60_000)) {
       return json({ error: "Too many webhook requests." }, 429, headers);
     }
   

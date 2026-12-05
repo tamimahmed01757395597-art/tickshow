@@ -1,9 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import QRCode from "npm:qrcode@1.5.4";
 import { jsPDF } from "npm:jspdf@4.2.1";
-import { z } from "npm:zod@3.24.2";
+import { z } from "npm:zod@4.6.7";
 import {
-  allowRequest,
+  allowSharedRequest,
   allowedOrigins,
   corsHeaders,
   isOriginAllowed,
@@ -245,10 +245,10 @@ export default {
       });
       const { data: authData, error: authError } = await userClient.auth.getUser();
       if (authError || !authData.user) throw new Error("Sign in to access your paid order.");
-      if (!allowRequest(`ticket-email:${authData.user.id}`, 8, 10 * 60_000)) {
+      serviceClient = createClient(supabaseUrl, serviceRoleKey);
+      if (!(await allowSharedRequest(serviceClient, `ticket-email:${authData.user.id}`, 8, 600))) {
         return json({ error: "Too many ticket email requests. Try again shortly." }, 429, headers);
       }
-      serviceClient = createClient(supabaseUrl, serviceRoleKey);
   
       const input = requestSchema.parse(await readBoundedJson(request, 4 * 1024));
       orderId = input.order_id;
